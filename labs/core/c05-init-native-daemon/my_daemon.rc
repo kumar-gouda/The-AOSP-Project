@@ -1,10 +1,9 @@
-# Android Init RC configuration for persistent system background daemon
+# Android Init RC configuration for persistent system background daemon.
+# Least privilege: no extra Linux capabilities granted until the daemon needs them.
 service my_daemon /system/bin/my_daemon
     class core
     user system
     group system
-    # Minimal example capabilities — grant only what the daemon actually requires.
-    capabilities NET_ADMIN SYS_NICE
     disabled
 
 # Start after boot completes

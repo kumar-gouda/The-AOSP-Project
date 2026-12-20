@@ -7,7 +7,7 @@ This lab separates **system `coredomain` policy** from **vendor `@VintfStability
 | `coredomain_daemon/` | `coredomain` (`/system/bin/my_daemon`) | `/dev/binder` (`servicemanager`) | `file_contexts` |
 | `vendor_hal/` | Vendor HAL (`/vendor/bin/hw/android.hardware.cabinsense-service`) | `/dev/binder` (`servicemanager`) | `file_contexts` + `service_contexts` (`hal_service_type`) |
 
-## Why `vendor_service_contexts` and `vndservice_contexts` Are NOT Used Here
-- **`vendor_service_contexts`:** Per official Project Treble policy rules (`source.android.com`), `/vendor/etc/selinux/vendor_service_contexts` **must not exist** on a fully Treble-compliant device.
-- **`vndservice_contexts`:** Only applies to legacy `vndservicemanager` (`/dev/vndbinder`) for vendor-to-vendor legacy services—not `@VintfStability` AIDL HALs crossing the system/vendor boundary.
-- **Modern AIDL HAL standard:** Label the service in `service_contexts` with `service_manager_type, hal_service_type`, attach it with `hal_attribute_service(...)`, and bind the binary domain with `hal_server_domain(...)`.
+## Clarifying `service_contexts` vs. `vendor_service_contexts` vs. `vndservice_contexts`
+- **`<BOARD_VENDOR_SEPOLICY_DIRS>/service_contexts` (use this):** Per `source.android.com` ("SEPolicy for AIDL HALs"), `@VintfStability` vendor AIDL HALs map their instance name here using a type carrying `service_manager_type, hal_service_type`, paired with `hal_attribute_service(...)` and `hal_server_domain(...)`.
+- **`vendor_service_contexts`:** AOSP's Treble compatibility doc (from the HIDL/`hwservicemanager` era) explicitly states `/vendor/etc/selinux/vendor_service_contexts` *"MUST NOT exist"* on a fully Treble-compliant device. At build time, `BOARD_VENDOR_SEPOLICY_DIRS/service_contexts` is validated through the AIDL/HAL sepolicy pipeline—never author arbitrary non-HAL vendor services into `vendor_service_contexts`.
+- **`vndservice_contexts`:** Applies only to legacy `vndservicemanager` (`/dev/vndbinder`) for vendor-to-vendor services—not `@VintfStability` AIDL HALs crossing the system/vendor boundary.

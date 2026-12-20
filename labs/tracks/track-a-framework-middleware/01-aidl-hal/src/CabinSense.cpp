@@ -24,7 +24,8 @@ CabinSense::CabinSense()
 
 CabinSense::~CabinSense() {
     if (m_death_recipient != nullptr) {
-        // Deleting the recipient triggers onDeathCookieUnlinked for linked cookies.
+        // Deleting the recipient automatically unlinks active links and triggers onUnlinked.
+        // Note: onUnlinked is not guaranteed to finish executing before delete() returns.
         AIBinder_DeathRecipient_delete(m_death_recipient);
         m_death_recipient = nullptr;
     }
@@ -57,7 +58,7 @@ CabinSense::~CabinSense() {
 
 ::ndk::ScopedAStatus CabinSense::reportAlertLevel(int32_t in_level) {
     if (in_level < kAlertNone || in_level > kAlertCritical) {
-        return ::ndk::ScopedAStatus::fromServiceSpecificErrorWithMessage(
+        return ::ndk::ScopedAStatus::fromExceptionCodeWithMessage(
             EX_ILLEGAL_ARGUMENT, "Alert level must be in [0, 3]");
     }
 

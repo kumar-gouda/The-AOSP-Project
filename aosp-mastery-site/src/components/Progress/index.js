@@ -3,19 +3,17 @@ import clsx from 'clsx';
 import styles from './styles.module.css';
 
 /**
- * Client-side progress tracking (plan §8.5).
+ * Client-side progress tracking (offline-first, SSR-safe, live-synced).
  *
- * - Offline-first: state lives in localStorage. No backend.
- * - JSON export/import from day one: the safety net against cleared storage.
- * - SSR-safe: Docusaurus renders on the server, where `localStorage` does not
- *   exist. Every access is guarded and deferred until after mount.
- *
- * Storage shape:
- *   { "version": 1, "xp": number, "completed": { "<unitId>": true } }
+ * - Persists to localStorage under aosp-mastery:progress:v2 (auto-migrates v1).
+ * - Dispatches a same-tab custom event AND listens to window `storage` events
+ *   so NavbarProgress, Roadmap, CompleteButton, and ProgressPanel stay in sync
+ *   without needing a full page reload or root Theme wrapper swizzle.
  */
 
 const STORAGE_KEY = 'aosp-mastery:progress:v2';
 const LEGACY_STORAGE_KEY_V1 = 'aosp-mastery:progress:v1';
+const PROGRESS_EVENT = 'aosp-mastery:progress-updated';
 
 const EMPTY_STATE = {version: 2, xp: 0, completed: {}};
 
@@ -51,45 +49,64 @@ function readState() {
   }
 }
 
-function writeState(state) {
+function writeState(state, broadcast = false) {
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    if (broadcast) {
+      window.dispatchEvent(new CustomEvent(PROGRESS_EVENT, {detail: state}));
+    }
   } catch {
     /* storage full or blocked — fail silently, keep UI working */
   }
 }
 
 export function useProgress() {
-  // Start empty on the server and on first client render to avoid hydration
-  // mismatch, then load real state after mount.
   const [state, setState] = useState(EMPTY_STATE);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     setState(readState());
     setMounted(true);
+
+    const onLocalUpdate = (event) => {
+      if (event && event.detail) {
+        setState(normalizeState(event.detail));
+      } else {
+        setState(readState());
+      }
+    };
+    const onStorage = (event) => {
+      if (event.key === STORAGE_KEY || event.key === null) {
+        setState(readState());
+      }
+    };
+
+    window.addEventListener(PROGRESS_EVENT, onLocalUpdate);
+    window.addEventListener('storage', onStorage);
+    return () => {
+      window.removeEventListener(PROGRESS_EVENT, onLocalUpdate);
+      window.removeEventListener('storage', onStorage);
+    };
   }, []);
 
   const persist = useCallback((next) => {
     setState(next);
-    writeState(next);
+    writeState(next, true);
   }, []);
 
   const completeUnit = useCallback(
     (unitId, xp = 40) => {
-      setState((prev) => {
-        if (prev.completed[unitId]) return prev;
-        const next = {
-          ...prev,
-          xp: prev.xp + xp,
-          completed: {...prev.completed, [unitId]: true},
-        };
-        writeState(next);
-        return next;
-      });
+      const prev = readState();
+      if (prev.completed[unitId]) return;
+      const next = {
+        ...prev,
+        xp: prev.xp + xp,
+        completed: {...prev.completed, [unitId]: true},
+      };
+      persist(next);
     },
-    [],
+    [persist],
   );
 
   const reset = useCallback(() => persist(EMPTY_STATE), [persist]);

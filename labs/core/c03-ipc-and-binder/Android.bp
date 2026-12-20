@@ -2,20 +2,10 @@ package {
     default_applicable_licenses: ["Android-Apache-2.0"],
 }
 
-cc_binary {
-    name: "shm_producer",
-    srcs: ["shm_producer.c"],
-    cflags: [
-        "-Wall",
-        "-Werror",
-        "-Wextra",
-        "-D_GNU_SOURCE",
-    ],
-    shared_libs: [
-        "liblog",
-    ],
-}
-
+// Note: shm_producer.c / shm_consumer.c use POSIX shm_open()/shm_unlink(),
+// which Android's Bionic libc intentionally does NOT implement. Build those
+// two files on host Linux with the accompanying Makefile instead.
+// On Android, use ASharedMemory (<android/sharedmem.h>) or memfd_create().
 cc_binary {
     name: "binder_parcel_demo",
     srcs: ["binder_parcel_demo.cpp"],
@@ -28,19 +18,5 @@ cc_binary {
         "libbase",
         "liblog",
         "libbinder_ndk",
-    ],
-}
-
-cc_binary {
-    name: "shm_consumer",
-    srcs: ["shm_consumer.c"],
-    cflags: [
-        "-Wall",
-        "-Werror",
-        "-Wextra",
-        "-D_GNU_SOURCE",
-    ],
-    shared_libs: [
-        "liblog",
     ],
 }

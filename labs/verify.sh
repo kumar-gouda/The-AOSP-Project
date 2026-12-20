@@ -126,6 +126,7 @@ MODULES=(
   "core/c02-cpp17-core/tests/test_listener_registry.cpp"
   "core/c03-ipc-and-binder/README.md"
   "core/c03-ipc-and-binder/Android.bp"
+  "core/c03-ipc-and-binder/Makefile"
   "core/c03-ipc-and-binder/shm_producer.c"
   "core/c03-ipc-and-binder/shm_consumer.c"
   "core/c03-ipc-and-binder/binder_parcel_demo.cpp"
