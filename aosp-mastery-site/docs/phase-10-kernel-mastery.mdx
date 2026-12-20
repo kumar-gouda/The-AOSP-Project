@@ -307,7 +307,7 @@ When this executes, the CPU generates a hardware Page Fault. Because the fault o
 [  184.210428] user pgtable: 4k pages, 39-bit VAs, pgdp=0000000084512000
 [  184.210430] [0000000000000000] pgd=0000000000000000, p4d=0000000000000000
 [  184.210435] Internal error: Oops: 96000046 [#1] PREEMPT SMP
-[  184.210440] CPU: 1 PID: 1845 Comm: cat Tainted: G           O      6.1.25-android14-gki #1
+[  184.210440] CPU: 1 PID: 1845 Comm: cat Tainted: G           O      6.18.0-android17-gki #1
 [  184.210445] pc : hello_show+0x18/0x34 [hello_kmod]
 [  184.210450] lr : seq_read_iter+0x17c/0x4a0
 [  184.210455] Call trace:
@@ -375,7 +375,7 @@ description:    AOSP Kernel Mastery Sample Driver
 author:         Android Platform Engineer
 srcversion:     A1B2C3D4E5F60718293A
 depends:        
-vermagic:       6.1.25-android14-11-gki SMP preempt mod_unload aarch64`,
+vermagic:       6.18.0-android17-gki SMP preempt mod_unload aarch64`,
       tip: 'If insmod fails with "Exec format error", compare vermagic from modinfo against "adb shell uname -r". If the kernel release string or SMP/preempt flags differ by even one character, the kernel ELF loader will reject the module.',
     },
     {
@@ -434,12 +434,12 @@ hello_kmod.c:89 [hello_kmod]driver_init =p "Driver probe succeeded at hardware a
   quiz={{
     question: 'Why does the Linux kernel require the seq_file interface for /proc entries instead of simple sprintf or printk?',
     options: [
-      'Because printk cannot write to files.',
       'Because seq_file automatically handles memory pagination, buffer allocation, and seeking across large multi-page datasets without overflowing kernel memory.',
+      'Because printk cannot write to files.',
       'Because seq_file is written in Rust.',
       'Because sprintf is disabled in kernel space.',
-    ],
-    answer: 1,
+],
+    answer: 0,
     explain:
       'If a kernel file generates more data than fits in a single 4KB memory page, simple buffers will overflow or truncate. seq_file abstracts the iterator pattern, ensuring that data is safely streamed across sequential read() system calls.',
   }}
@@ -478,7 +478,7 @@ Load the module and trigger the function:
 insmod buggy_driver.ko && cat /proc/trigger_bug`}
   expectedError={`[   42.102] BUG: scheduling while atomic: cat/18402/0x00000002
 [   42.104] Modules linked in: buggy_driver(O) ...
-[   42.106] CPU: 2 PID: 18402 Comm: cat Tainted: G           O       6.1.25 #1
+[   42.106] CPU: 2 PID: 18402 Comm: cat Tainted: G           O       6.18.0 #1
 [   42.108] Call trace:
 [   42.110]  dump_backtrace+0x0/0x1e0
 [   42.112]  __schedule_bug+0x60/0x80

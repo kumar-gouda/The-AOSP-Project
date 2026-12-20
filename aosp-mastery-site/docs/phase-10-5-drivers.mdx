@@ -374,7 +374,7 @@ To demonstrate full kernel literacy, patch a real upstream subsystem in the ACK 
   title="Verify Custom Kernel Patch Booted on Device"
   cmd={`adb shell uname -a
 adb shell dmesg | grep -i "ACK custom patch active"`}
-  expect={`Linux localhost 6.1.25-android14-gki-custom #1 SMP PREEMPT ... aarch64
+  expect={`Linux localhost 6.18.0-android17-gki-custom #1 SMP PREEMPT ... aarch64
 [    0.412015] sched: ACK custom patch active: enterprise scheduler telemetry enabled`}
 />
 
@@ -446,11 +446,11 @@ crw-rw---- 1 root system 242, 0 Jan 15 10:30 /dev/foo_sensor`,
     question: 'Why does the Linux kernel forbid directly dereferencing a `char __user *buf` pointer in kernel space?',
     options: [
       'Because C does not support pointer arithmetic in kernel space.',
-      'Because the user pointer may reside in invalid or unmapped virtual memory, or may belong to a malicious process attempting to exploit Supervisor Mode Access Prevention (SMAP), causing a fatal kernel panic.',
       'Because user pointers are encrypted with AES.',
       'Because kernel memory is always read-only.',
-    ],
-    answer: 1,
+      'Because the user pointer may reside in invalid or unmapped virtual memory, or may belong to a malicious process attempting to exploit Supervisor Mode Access Prevention (SMAP), causing a fatal kernel panic.',
+],
+    answer: 3,
     explain:
       'A pointer provided by userspace cannot be trusted. If the address is invalid or points to kernel memory, a direct dereference will cause an unhandled page fault (Oops) or allow a privilege escalation attack. copy_to_user and copy_from_user validate access permissions and handle fault recovery safely.',
   }}

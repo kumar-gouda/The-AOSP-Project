@@ -72,7 +72,9 @@ export default function TerminalSandbox() {
     setCmdHistory((prev) => [...prev, trimmed]);
     setHistoryIndex(-1);
 
-    const parts = trimmed.split(/\s+/);
+    const pipeSegments = trimmed.split(/\s*\|\s*/);
+    const primaryCmd = pipeSegments[0];
+    const parts = primaryCmd.split(/\s+/);
     const mainCmd = parts[0].toLowerCase();
     const args = parts.slice(1);
 
@@ -98,6 +100,10 @@ export default function TerminalSandbox() {
         '  adb shell cat /dev/hello_kmod   - Read from Phase 10 kernel module device node',
         '  adb shell cat /proc/version     - Display Linux GKI kernel version info',
         '  adb shell logcat -d             - Dump system log buffer',
+        '  adb shell dumpsys <service>     - Inspect CabinSense HAL / VHAL / service state',
+        '  adb shell dmesg                 - Print simulated kernel ring buffer',
+        '  adb shell ls [path]             - List key Android directories',
+        '  Pipes supported                 - e.g. ... | grep [-i] <text> | head -n <N> | wc -l',
         '  fastboot devices                - List devices in bootloader mode',
         '  fastboot getvar all             - Inspect bootloader / partition variables',
         '  clear                           - Clear the terminal screen',
@@ -211,6 +217,49 @@ export default function TerminalSandbox() {
           } else {
             outputLines = [`cat: ${targetPath}: No such file or directory`];
           }
+        } else if (shellCmd === 'dumpsys') {
+          const svc = shellArgs.join(' ');
+          if (!svc || svc.includes('cabinsense.ICabinSense')) {
+            outputLines = [
+              'CabinSense AIDL HAL',
+              '  monitoring_enabled: true',
+              '  alert_level:        2',
+              '  active_callbacks:   1',
+            ];
+          } else if (svc.includes('IVehicle')) {
+            outputLines = [
+              'VehicleHal (FakeVehicleHardware)',
+              '  0x21400101 (VENDOR_DRIVER_ALERT_LEVEL): int32Values=[2], areaId=0',
+            ];
+          } else if (svc.includes('cabinsense_manager')) {
+            outputLines = [
+              'CabinSenseService (system_server)',
+              '  hal_connected: true',
+              '  vhal_subscribed: 0x21400101',
+            ];
+          } else {
+            outputLines = [`Can't find service: ${svc}`];
+          }
+        } else if (shellCmd === 'dmesg') {
+          outputLines = [
+            '[    0.000000] Linux version 6.18.0-android17-gki (toolchain Clang)',
+            '[    1.142010] init: starting service vendor.cabinsense-default',
+            '[    1.488220] sensor_driver: Probing platform device: aosp_custom_sensor',
+            '[    1.489004] hello_kmod: Registered /dev/hello_kmod (minor: 123)',
+          ];
+        } else if (shellCmd === 'ls') {
+          const targetDir = shellArgs[0] || '/';
+          if (targetDir === '/') {
+            outputLines = ['apex  data  dev  odm  proc  product  sys  system  system_ext  vendor'];
+          } else if (targetDir === '/vendor/bin/hw') {
+            outputLines = ['android.hardware.cabinsense-service  android.hardware.automotive.vehicle@V2-default-service'];
+          } else if (targetDir === '/vendor/etc/automotive/vhalconfig') {
+            outputLines = ['CabinSenseProperties.json  DefaultProperties.json'];
+          } else if (targetDir === '/dev') {
+            outputLines = ['binder  hello_kmod  hwbinder  null  vndbinder  zero'];
+          } else {
+            outputLines = [`ls: ${targetDir}: Not indexed in mock sandbox`];
+          }
         } else if (shellCmd === 'logcat') {
           outputLines = [
             '--------- beginning of system',
@@ -259,6 +308,33 @@ export default function TerminalSandbox() {
       }
     } else {
       outputLines = [`bash: ${mainCmd}: command not found. Type 'help' for available commands.`];
+    }
+
+    // Apply simple shell pipes (grep [-i], head -n N, wc -l)
+    for (let i = 1; i < pipeSegments.length; i += 1) {
+      const segParts = pipeSegments[i].trim().split(/\s+/);
+      const pipeCmd = segParts[0];
+      if (pipeCmd === 'grep') {
+        const insensitive = segParts[1] === '-i';
+        const rawTerm = (insensitive ? segParts.slice(2) : segParts.slice(1)).join(' ').replace(/^['"]|['"]$/g, '');
+        if (rawTerm) {
+          const needle = insensitive ? rawTerm.toLowerCase() : rawTerm;
+          outputLines = outputLines.filter((line) =>
+            (insensitive ? line.toLowerCase() : line).includes(needle),
+          );
+        }
+      } else if (pipeCmd === 'head') {
+        const nIdx = segParts.indexOf('-n');
+        const count = nIdx >= 0 ? parseInt(segParts[nIdx + 1], 10) : 10;
+        if (!Number.isNaN(count) && count >= 0) {
+          outputLines = outputLines.slice(0, count);
+        }
+      } else if (pipeCmd === 'wc' && segParts[1] === '-l') {
+        outputLines = [String(outputLines.length)];
+      } else if (pipeCmd) {
+        outputLines = [`pipe command not simulated: ${pipeCmd} (supported: grep, head -n, wc -l)`];
+        break;
+      }
     }
 
     setHistory((prev) => [

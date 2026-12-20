@@ -408,11 +408,11 @@ ninja explain: system/bin/init is dirty: out/.../main.o is newer than out/target
     question: 'Why does Ninja make incremental builds fast in AOSP?',
     options: [
       'It stores all compiled machine code in the cloud.',
-      'It reads a pre-evaluated dependency DAG and only executes commands whose input file timestamps or hashes have changed.',
       'It re-runs all Makefiles from scratch with multithreading.',
+      'It reads a pre-evaluated dependency DAG and only executes commands whose input file timestamps or hashes have changed.',
       'It skips linking shared libraries when code changes.',
-    ],
-    answer: 1,
+],
+    answer: 2,
     explain:
       'Ninja operates on a static directed acyclic graph (DAG). Because it does not perform parsing or conditional evaluation, it immediately identifies and runs only the stale commands.',
   }}
@@ -423,11 +423,11 @@ ninja explain: system/bin/init is dirty: out/.../main.o is newer than out/target
     question: 'What is the primary difference between a user build and a userdebug build?',
     options: [
       'user builds omit the Linux kernel.',
-      'user builds disable root access (adb root) and enforce production security restrictions (ro.debuggable=0).',
       'user builds can only run 32-bit apps.',
       'userdebug builds do not include the Android framework.',
-    ],
-    answer: 1,
+      'user builds disable root access (adb root) and enforce production security restrictions (ro.debuggable=0).',
+],
+    answer: 3,
     explain:
       'user builds are production-hardened with root disabled and debugging restricted, whereas userdebug enables adb root and full debugging hooks.',
   }}

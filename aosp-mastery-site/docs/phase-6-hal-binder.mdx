@@ -81,7 +81,7 @@ If you are new to Android platform engineering, Treble and HAL architecture intr
       fullName: 'Android Interface Definition Language',
       pronunciation: 'A-I-D-L',
       plainEnglish: 'A strongly-typed interface definition language used to specify remote procedure call (RPC) contracts between processes.',
-      aospContext: 'Starting in Android 11, AIDL completely replaced the legacy HIDL (HAL Interface Definition Language). AIDL automatically generates C++, Java, and Rust proxy and stub code.',
+      aospContext: 'Starting in Android 11, AIDL became the preferred HAL interface and deprecated legacy HIDL (HAL Interface Definition Language); HIDL was deprecated rather than removed outright, so legacy devices still carry it. AIDL generates C++, Java, and Rust proxy and stub code.',
     },
     {
       term: '@VintfStability',
@@ -647,11 +647,11 @@ All tests passed!`}
     question: 'Why does AOSP require AIDL HALs to use @VintfStability instead of standard framework AIDL?',
     options: [
       'Because framework AIDL is written in Python, while HALs require C++.',
-      'Because @VintfStability enforces API versioning and hash checking, ensuring the framework and vendor partitions can be updated independently without binary incompatibility.',
       'Because @VintfStability disables all SELinux checks.',
+      'Because @VintfStability enforces API versioning and hash checking, ensuring the framework and vendor partitions can be updated independently without binary incompatibility.',
       'Because non-VINTF AIDL interfaces cannot transmit integers.',
-    ],
-    answer: 1,
+],
+    answer: 2,
     explain:
       '@VintfStability guarantees API stability across the Treble boundary. The AIDL compiler generates checksum hashes of the interface syntax and records them in versioned API dumps. If a developer alters the method signatures without bumping the version number, the build fails.',
   }}

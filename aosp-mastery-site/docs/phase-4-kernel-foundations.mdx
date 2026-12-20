@@ -302,7 +302,7 @@ When no IPC requests exist, server threads sleep on a Linux **wait queue** (`thr
       name: 'GKI Version & Config Verification',
       desc: 'Verify running GKI kernel version, build date, and inspect runtime kernel config flags.',
       command: '# Check exact GKI kernel release string:\nadb shell uname -a\n\n# Query compiled-in kernel configuration flags:\nadb shell zcat /proc/config.gz | grep -E "CONFIG_ANDROID_BINDER|CONFIG_GKI|CONFIG_VIRTIO"',
-      output: `Linux localhost 6.1.25-android14-11-00042-g2a3f #1 SMP PREEMPT Thu Mar 14 12:00:00 UTC 2024 aarch64
+      output: `Linux localhost 6.18.0-android17-gki #1 SMP PREEMPT UTC 2026 aarch64
 CONFIG_ANDROID_BINDER_IPC=y
 CONFIG_ANDROID_BINDERFS=y
 CONFIG_GKI_HACKS_TO_FIX=y
@@ -371,11 +371,11 @@ CONFIG_VIRTIO_PCI=y`,
     question: 'How does the Binder driver achieve high-performance 1-copy IPC?',
     options: [
       'By bypassing the Linux kernel and writing directly to CPU registers.',
-      'The receiving process mmaps /dev/binder into its address space; the kernel copies data directly from the sender into this mapped buffer.',
       'By converting all arguments into Base64 strings.',
+      'The receiving process mmaps /dev/binder into its address space; the kernel copies data directly from the sender into this mapped buffer.',
       'By disabling SELinux checks during transaction calls.',
-    ],
-    answer: 1,
+],
+    answer: 2,
     explain:
       'Because the receiver process maps its Binder buffer into kernel space at startup, the kernel only needs to perform a single copy from the sender user space directly into that buffer.',
   }}
@@ -386,11 +386,11 @@ CONFIG_VIRTIO_PCI=y`,
     question: 'What is the purpose of the Kernel Module Interface (KMI)?',
     options: [
       'It allows apps to execute root commands without permissions.',
-      'It defines an ABI-stable subset of kernel symbols so vendor hardware drivers can load across kernel updates without breaking.',
       'It compiles Java code directly into Linux kernel drivers.',
       'It replaces device tree files on Pixel devices.',
-    ],
-    answer: 1,
+      'It defines an ABI-stable subset of kernel symbols so vendor hardware drivers can load across kernel updates without breaking.',
+],
+    answer: 3,
     explain:
       'The KMI freezes the binary interface between the core GKI kernel and out-of-tree vendor modules, allowing Google to update the kernel independently of vendor drivers.',
   }}

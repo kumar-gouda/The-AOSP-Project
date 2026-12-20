@@ -482,7 +482,7 @@ pid: 18402, tid: 18402, name: my_daemon  >>> /system/bin/my_daemon <<<
       'glibc cannot run on ARM processors.',
       'glibc requires Java to be installed on the host.',
       'Bionic runs C++ code faster than any other libc.',
-    ],
+],
     answer: 0,
     explain:
       'Bionic was engineered specifically for Android to provide a permissive BSD license, minimal memory footprint, and specialized dynamic linking for mobile hardware.',
@@ -497,7 +497,7 @@ pid: 18402, tid: 18402, name: my_daemon  >>> /system/bin/my_daemon <<<
       'It compiles DEX bytecode into native machine instructions (.odex / .oat) stored on disk.',
       'It translates Java exceptions into C++ errors.',
       'It signs APK certificates during installation.',
-    ],
+],
     answer: 1,
     explain:
       'dex2oat is the Ahead-Of-Time compiler in ART that translates DEX bytecode into optimized native machine code for the target CPU.',

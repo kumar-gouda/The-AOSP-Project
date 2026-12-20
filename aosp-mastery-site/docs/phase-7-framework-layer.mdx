@@ -548,11 +548,11 @@ services.jar: 1 file pushed. 14.2 MB/s (18290124 bytes in 1.22s)
     question: 'Why MUST a SystemService execute Binder.clearCallingIdentity() before calling a downstream HAL or database?',
     options: [
       'To make the call execute asynchronously in another thread.',
-      'Because the downstream HAL requires the privileges of system_server (UID 1000) rather than the calling app’s untrusted sandbox UID.',
       'To prevent Java garbage collection from deleting the Binder stub.',
       'Because clearCallingIdentity() compresses the parcel payload.',
-    ],
-    answer: 1,
+      'Because the downstream HAL requires the privileges of system_server (UID 1000) rather than the calling app’s untrusted sandbox UID.',
+],
+    answer: 3,
     explain:
       'When an app invokes an IPC method, the thread retains the app’s UID. If system_server attempts to call a vendor HAL or read a secure database without clearing identity, the downstream service will reject the call because the app lacks hardware or root permissions.',
   }}
