@@ -27,7 +27,7 @@ export default function TerminalPage() {
               <strong>Query System Properties:</strong> Run <code>adb shell getprop ro.build.version.release</code> to verify Android 17.
             </li>
             <li>
-              <strong>Treble &amp; HAL Inspection:</strong> Run <code>adb shell lshal</code> to see the custom AIDL HAL registered under <code>android.hardware.custom/default</code>.
+              <strong>Treble &amp; HAL Inspection:</strong> Run <code>adb shell lshal</code> to see the CabinSense AIDL HAL registered under <code>android.hardware.cabinsense/default</code>.
             </li>
             <li>
               <strong>Kernel Module Interaction:</strong> Run <code>adb shell cat /dev/hello_kmod</code> to read directly from the Phase 10 kernel module device node.
