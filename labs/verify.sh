@@ -279,7 +279,7 @@ if [[ $DRY_RUN -eq 0 ]]; then
       fi
     done
     if [[ -n "$PY" ]]; then
-      if "$PY" -m py_compile "$SCRIPT_DIR/tracks/track-c-bsp-kernel/02-gki/gki_abi_checker.py" 2>/dev/null; then
+      if "$PY" -B -c "import ast, sys; ast.parse(open(sys.argv[1], encoding='utf-8').read())" "$SCRIPT_DIR/tracks/track-c-bsp-kernel/02-gki/gki_abi_checker.py" 2>/dev/null; then
         log_pass "02-gki Python syntax valid ($PY)"
       else
         log_fail "02-gki" "Python syntax error"

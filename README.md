@@ -50,24 +50,24 @@ Instead of forcing every engineer through one linear 18-phase manual, the platfo
 
 | Phase | Title | Tier | Est. Time | Focus & Deliverable |
 | :---: | :--- | :---: | :---: | :--- |
-| **−1** | **[Foundation](docs/phase-minus-1-foundation.mdx)** | Builder | ~6 hrs | C++17 memory models, RAII, `std::move`, `sp<>`/`wp<>`, `container_of`, `ERR_PTR`, ELF anatomy |
-| **0** | **[Basecamp](docs/phase-0-basecamp.mdx)** | Recruit | ~3 hrs | Hardware self-checks (400GB disk, 64GB RAM), `repo`, Cuttlefish KVM setup, tree navigation |
-| **1** | **[Systems Foundations](docs/phase-1-systems.mdx)** | Builder | ~5 hrs | Virtual memory, page tables, `fork()` Copy-On-Write, `mmap`, ARM64 cross-compile, `strace` |
-| **2** | **[Build System](docs/phase-2-build-system.mdx)** | Builder | ~8 hrs | Soong (`Android.bp`), Kati (`Android.mk`), Ninja graphs, `lunch` targets, `userdebug` vs `user` |
-| **3** | **[Boot & Init](docs/phase-3-boot-init.mdx)** | Builder | ~4 hrs | 6-stage boot chain, `init` (PID 1), `init.rc` services/actions, `dmesg` vs `logcat`, system properties |
-| **4** | **[Kernel Foundations](docs/phase-4-kernel-foundations.mdx)** | Engineer | ~6 hrs | ACK, GKI, KMI frozen symbol list, Kleaf Bazel builds, Binder driver single-copy `mmap` buffer |
-| **5** | **[Native Runtime](docs/phase-5-native-runtime.mdx)** | Engineer | ~5 hrs | Bionic libc vs glibc, NDK native daemon, Zygote COW app fork, `dex2oat` AOT/JIT, Rust in AOSP |
-| **6** | **[HAL, Treble & Binder](docs/phase-6-hal-binder.mdx)** | Engineer | ~6 hrs | Treble partition split, AIDL HAL, Proxy (`Bp`) vs Stub (`Bn`), `libbinder_ndk`, VINTF, VTS tests |
-| **7** | **[Framework Layer](docs/phase-7-framework-layer.mdx)** | Engineer | ~5 hrs | `system_server` lifecycle, `SystemService`, `clearCallingIdentity()`, Manager pattern, `atest` |
-| **8** | **[Security Model](docs/phase-8-security-model.mdx)** | Engineer | ~5 hrs | DAC vs MAC, SELinux domains, resolving real AVC denials, compile-time `neverallow`, AVB 2.0 |
-| **9** | **[Debugging & Performance](docs/phase-9-debugging-performance.mdx)** | Engineer | ~4 hrs | Native crash `tombstones`, `ndk-stack` symbolication, Perfetto SQL trace querying, `ftrace` |
-| **10** | **[Kernel Mastery](docs/phase-10-kernel-mastery.mdx)** | Architect | ~6 hrs | Out-of-tree `.ko` modules, `/proc` vs `/sys` vs `/dev`, `seq_file`, decoding ARM64 Oops, KUnit |
-| **10.5** | **[Subsystems & Drivers](docs/phase-10-5-drivers.mdx)** | Architect | ~8 hrs | Linux Driver Model (Bus/Device/Driver), Device Tree (`.dts`), `probe()`, `fops`, `copy_to_user`, IIO |
-| **11** | **[Real Device Fundamentals](docs/phase-11-real-device.mdx)** | Architect | ~3 hrs | Cuttlefish vs Pixel, physical partitions vs `super.img`, `fastbootd`, A/B update state machine |
-| **12** | **[Pixel Bring-Up Workshop](docs/phase-12-pixel-bringup.mdx)** | Master | ~10 hrs | `BoardConfig.mk`, extracting vendor blobs, compiling hardware targets, flashing, brick prevention |
-| **13** | **[Production Readiness](docs/phase-13-production-readiness.mdx)** | Architect | ~6 hrs | Memory-safe Rust daemons, modular APEX containers, Gralloc/HWC graphics pipeline, Tradefed |
-| **14** | **[Contribution Workflow](docs/phase-14-contribution.mdx)** | Architect | ~3 hrs | Google Gerrit review workflow, `repo upload`, `Change-Id` hooks, AOSP commit standards |
-| **15** | **[Capstone Project](docs/phase-15-capstone.mdx)** | Architect | ~20 hrs | End-to-end full-stack vertical slice, defined CTS/VTS acceptance test subset, signed public fork |
+| **−1** | **[Foundation](aosp-mastery-site/docs/phase-minus-1-foundation.mdx)** | Builder | ~6 hrs | C++17 memory models, RAII, `std::move`, `sp<>`/`wp<>`, `container_of`, `ERR_PTR`, ELF anatomy |
+| **0** | **[Basecamp](aosp-mastery-site/docs/phase-0-basecamp.mdx)** | Recruit | ~3 hrs | Hardware self-checks (400GB disk, 64GB RAM), `repo`, Cuttlefish KVM setup, tree navigation |
+| **1** | **[Systems Foundations](aosp-mastery-site/docs/phase-1-systems.mdx)** | Builder | ~5 hrs | Virtual memory, page tables, `fork()` Copy-On-Write, `mmap`, ARM64 cross-compile, `strace` |
+| **2** | **[Build System](aosp-mastery-site/docs/phase-2-build-system.mdx)** | Builder | ~8 hrs | Soong (`Android.bp`), Kati (`Android.mk`), Ninja graphs, `lunch` targets, `userdebug` vs `user` |
+| **3** | **[Boot & Init](aosp-mastery-site/docs/phase-3-boot-init.mdx)** | Builder | ~4 hrs | 6-stage boot chain, `init` (PID 1), `init.rc` services/actions, `dmesg` vs `logcat`, system properties |
+| **4** | **[Kernel Foundations](aosp-mastery-site/docs/phase-4-kernel-foundations.mdx)** | Engineer | ~6 hrs | ACK, GKI, KMI frozen symbol list, Kleaf Bazel builds, Binder driver single-copy `mmap` buffer |
+| **5** | **[Native Runtime](aosp-mastery-site/docs/phase-5-native-runtime.mdx)** | Engineer | ~5 hrs | Bionic libc vs glibc, NDK native daemon, Zygote COW app fork, `dex2oat` AOT/JIT, Rust in AOSP |
+| **6** | **[HAL, Treble & Binder](aosp-mastery-site/docs/phase-6-hal-binder.mdx)** | Engineer | ~6 hrs | Treble partition split, AIDL HAL, Proxy (`Bp`) vs Stub (`Bn`), `libbinder_ndk`, VINTF, VTS tests |
+| **7** | **[Framework Layer](aosp-mastery-site/docs/phase-7-framework-layer.mdx)** | Engineer | ~5 hrs | `system_server` lifecycle, `SystemService`, `clearCallingIdentity()`, Manager pattern, `atest` |
+| **8** | **[Security Model](aosp-mastery-site/docs/phase-8-security-model.mdx)** | Engineer | ~5 hrs | DAC vs MAC, SELinux domains, resolving real AVC denials, compile-time `neverallow`, AVB 2.0 |
+| **9** | **[Debugging & Performance](aosp-mastery-site/docs/phase-9-debugging-performance.mdx)** | Engineer | ~4 hrs | Native crash `tombstones`, `ndk-stack` symbolication, Perfetto SQL trace querying, `ftrace` |
+| **10** | **[Kernel Mastery](aosp-mastery-site/docs/phase-10-kernel-mastery.mdx)** | Architect | ~6 hrs | Out-of-tree `.ko` modules, `/proc` vs `/sys` vs `/dev`, `seq_file`, decoding ARM64 Oops, KUnit |
+| **10.5** | **[Subsystems & Drivers](aosp-mastery-site/docs/phase-10-5-drivers.mdx)** | Architect | ~8 hrs | Linux Driver Model (Bus/Device/Driver), Device Tree (`.dts`), `probe()`, `fops`, `copy_to_user`, IIO |
+| **11** | **[Real Device Fundamentals](aosp-mastery-site/docs/phase-11-real-device.mdx)** | Architect | ~3 hrs | Cuttlefish vs Pixel, physical partitions vs `super.img`, `fastbootd`, A/B update state machine |
+| **12** | **[Pixel Bring-Up Workshop](aosp-mastery-site/docs/phase-12-pixel-bringup.mdx)** | Master | ~10 hrs | `BoardConfig.mk`, extracting vendor blobs, compiling hardware targets, flashing, brick prevention |
+| **13** | **[Production Readiness](aosp-mastery-site/docs/phase-13-production-readiness.mdx)** | Architect | ~6 hrs | Memory-safe Rust daemons, modular APEX containers, Gralloc/HWC graphics pipeline, Tradefed |
+| **14** | **[Contribution Workflow](aosp-mastery-site/docs/phase-14-contribution.mdx)** | Architect | ~3 hrs | Google Gerrit review workflow, `repo upload`, `Change-Id` hooks, AOSP commit standards |
+| **15** | **[Capstone Project](aosp-mastery-site/docs/phase-15-capstone.mdx)** | Architect | ~20 hrs | End-to-end full-stack vertical slice, defined CTS/VTS acceptance test subset, signed public fork |
 
 ---
 

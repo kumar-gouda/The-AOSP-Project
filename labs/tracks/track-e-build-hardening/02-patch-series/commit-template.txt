@@ -5,5 +5,5 @@
 # Any performance or ABI implications?
 #
 # Bug: 123456789
-# Test: atest CtsCustomDeviceTestCases
+# Test: atest CtsCabinSenseTestCases
 # Change-Id: I0000000000000000000000000000000000000000

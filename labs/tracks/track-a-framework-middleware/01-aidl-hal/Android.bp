@@ -7,9 +7,10 @@ aidl_interface {
     vendor_available: true,
     srcs: ["aidl/android/hardware/cabinsense/*.aidl"],
     stability: "vintf",
-    // Keep unstable during initial dev; before shipping vendor images, run:
+    // Keep frozen: false during initial dev. Note: shared_libs below references
+    // "android.hardware.cabinsense-V1-ndk", which is generated once you run:
     //   m android.hardware.cabinsense-freeze-api
-    // and switch shared_libs below to "android.hardware.cabinsense-V1-ndk".
+    // and add the generated versions_with_info block.
     frozen: false,
     backend: {
         cpp: {
