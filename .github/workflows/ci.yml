@@ -97,3 +97,10 @@ jobs:
           cmake --preset "${{ matrix.preset }}"
           cmake --build --preset "${{ matrix.preset }}"
           ctest --preset "${{ matrix.preset }}"
+
+      - name: Configure, build, and test track-a host-core (${{ matrix.preset }})
+        working-directory: labs/tracks/track-a-framework-middleware/host-core
+        run: |
+          cmake --preset "${{ matrix.preset }}"
+          cmake --build --preset "${{ matrix.preset }}"
+          ctest --preset "${{ matrix.preset }}"
