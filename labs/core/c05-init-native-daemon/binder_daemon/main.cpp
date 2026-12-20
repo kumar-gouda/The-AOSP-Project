@@ -1,17 +1,17 @@
-#include <android/binder_ibinder.h>
-#include <android/binder_manager.h>
 #include <android/binder_process.h>
 #include <android-base/logging.h>
-#include <iostream>
 
-int main() {
-    LOG(INFO) << "Starting Native NDK Binder Daemon...";
+int main(int /*argc*/, char** argv) {
+    android::base::InitLogging(argv, android::base::LogdLogger(android::base::MAIN));
 
-    // Configure thread pool for incoming binder calls
+    LOG(INFO) << "Starting native libbinder_ndk daemon...";
+
+    // Size the thread pool explicitly for concurrent incoming Binder transactions
+    // and asynchronous callbacks / death-recipient notifications.
     ABinderProcess_setThreadPoolMaxThreadCount(4);
     ABinderProcess_startThreadPool();
 
-    LOG(INFO) << "NDK Thread pool ready. Entering join loop.";
+    LOG(INFO) << "NDK Binder thread pool ready. Joining thread pool.";
     ABinderProcess_joinThreadPool();
 
     return 0;

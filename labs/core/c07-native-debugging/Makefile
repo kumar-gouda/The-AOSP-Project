@@ -1,12 +1,14 @@
 CXX ?= g++
-CXXFLAGS ?= -Wall -Wextra -std=c++17 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer
+CXXFLAGS ?= -Wall -Wextra -Werror -std=c++17 -pthread -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer
 
-all: uaf_target
+TARGETS := uaf_target uaf_fixed deadlock_target deadlock_fixed dangling_callback_target dangling_callback_fixed
 
-uaf_target: src/uaf_target.cpp
+all: $(TARGETS)
+
+%: src/%.cpp
 	$(CXX) $(CXXFLAGS) $< -o $@
 
 clean:
-	rm -f uaf_target *.o
+	rm -f $(TARGETS) *.o
 
 .PHONY: all clean

@@ -1,48 +1,66 @@
 /**
  * @file uaf_target.cpp
- * @brief Seeded bug scenario: Use-After-Free in asynchronous sensor callback.
- * Run with ASan to observe crash report: AddressSanitizer: heap-use-after-free.
+ * @brief Deterministic Use-After-Free (heap-use-after-free under ASan).
+ *
+ * Unlike sleep-based demos, a condition_variable guarantees the worker deletes
+ * the object BEFORE main dereferences it — reproducible on every run.
  */
 
+#include <condition_variable>
 #include <iostream>
+#include <mutex>
 #include <string>
 #include <thread>
-#include <chrono>
+
+namespace {
 
 struct SensorListener {
     int id;
     std::string name;
 
-    void onData(int value) {
-        std::cout << "Listener [" << name << " #" << id << "] received sensor data: " << value << std::endl;
+    void onData(int value) const {
+        std::cout << "Listener [" << name << " #" << id
+                  << "] received sensor data: " << value << '\n';
     }
 };
 
-void trigger_vulnerability() {
-    SensorListener* listener = new SensorListener{101, "AccelSensor"};
+void trigger_uaf() {
+    SensorListener* listener = new SensorListener{101, "CabinTempSensor"};
+    std::mutex mtx;
+    std::condition_variable cv;
+    bool deleted = false;
 
-    // Thread 1 deletes listener early (simulating premature deallocation)
     std::thread worker([&]() {
-        std::this_thread::sleep_for(std::chrono::milliseconds(20));
-        std::cout << "[Worker] Prematurely deleting listener..." << std::endl;
+        std::cout << "[Worker] Deleting listener while main still holds raw pointer...\n";
         delete listener;
+        {
+            std::lock_guard<std::mutex> lock(mtx);
+            deleted = true;
+        }
+        cv.notify_one();
     });
 
-    // Main thread attempts to access deleted pointer (Use-After-Free)
-    std::this_thread::sleep_for(std::chrono::milliseconds(50));
-    std::cout << "[Main] Accessing listener after worker deletion..." << std::endl;
-    listener->onData(980); // <--- BOOM: ASan catches heap-use-after-free here!
+    {
+        std::unique_lock<std::mutex> lock(mtx);
+        cv.wait(lock, [&]() { return deleted; });
+    }
+
+    std::cout << "[Main] Calling onData() on freed pointer (ASan will abort)...\n";
+    listener->onData(980); // Intentional heap-use-after-free
 
     worker.join();
 }
 
+} // namespace
+
 int main(int argc, char** argv) {
-    std::cout << "=== Phase 9: Seeded Bug Diagnostics Sandbox ===" << std::endl;
-    std::cout << "Compile with ASan: g++ -fsanitize=address -g src/uaf_target.cpp" << std::endl;
+    std::cout << "=== Core c07: Deterministic Use-After-Free Target ===\n";
+    std::cout << "Compile: g++ -std=c++17 -pthread -O1 -g -fsanitize=address,undefined "
+                 "-fno-omit-frame-pointer src/uaf_target.cpp -o uaf_target\n";
     if (argc > 1 && std::string(argv[1]) == "--trigger") {
-        trigger_vulnerability();
+        trigger_uaf();
     } else {
-        std::cout << "Run with '--trigger' to reproduce the Use-After-Free crash." << std::endl;
+        std::cout << "Run with '--trigger' to reproduce heap-use-after-free.\n";
     }
     return 0;
 }

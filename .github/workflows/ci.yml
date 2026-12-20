@@ -90,3 +90,10 @@ jobs:
           cmake --preset "${{ matrix.preset }}"
           cmake --build --preset "${{ matrix.preset }}"
           ctest --preset "${{ matrix.preset }}"
+
+      - name: Configure, build, and test c07-native-debugging (${{ matrix.preset }})
+        working-directory: labs/core/c07-native-debugging
+        run: |
+          cmake --preset "${{ matrix.preset }}"
+          cmake --build --preset "${{ matrix.preset }}"
+          ctest --preset "${{ matrix.preset }}"

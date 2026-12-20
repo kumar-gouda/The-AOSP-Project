@@ -1,0 +1,2 @@
+# File context label for system coredomain binary
+/system/bin/my_daemon    u:object_r:my_daemon_exec:s0
