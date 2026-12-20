@@ -1,0 +1,13 @@
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+rust_binary {
+    name: "native_rust_daemon",
+    crate_name: "native_rust_daemon",
+    srcs: ["src/main.rs"],
+    rustlibs: [
+        "liblog_rust",
+        "liblogger",
+    ],
+}
