@@ -366,12 +366,12 @@ Run this self-review checklist before typing `repo upload`:
   quiz={{
     question: 'When a Gerrit reviewer asks you to make changes to your patch, what is the correct Git procedure?',
     options: [
-      'Create a second commit titled "fix review comments" and push to the branch.',
       'Modify the files, stage them with git add, run git commit --amend to update the commit while preserving the Change-Id, and run repo upload . again to create a new Patch Set.',
+      'Create a second commit titled "fix review comments" and push to the branch.',
       'Close the Gerrit change and open a new one.',
       'Delete the local repository and clone again.',
-    ],
-    answer: 1,
+],
+    answer: 0,
     explain:
       'Gerrit tracks iterations as Patch Sets under the same Change-Id. Running git commit --amend keeps the same Change-Id. When repo upload runs, Gerrit sees the matching ID and appends Patch Set 2 to the existing review thread.',
   }}

@@ -293,13 +293,19 @@ aosp/
 ├── frameworks/
 │   ├── base/            # The Java framework: system_server, ActivityManager, WindowManager
 │   └── native/          # Native platform services: SurfaceFlinger, libgui, libbinder
+├── external/            # Third-party open-source dependencies (boringssl, sqlite, curl)
+├── frameworks/
+│   ├── base/            # Core Java APIs, system_server, ActivityManagerService
+│   └── native/          # Native platform services: SurfaceFlinger, libgui, libbinder
 ├── hardware/
 │   ├── interfaces/      # Hardware Abstraction Layer AIDL/HIDL interface specifications
-│   └── libhardware/     # Legacy legacy HAL shared library headers
+│   └── libhardware/     # Legacy HAL shared library headers
 ├── kernel/              # Prebuilt kernel binaries and Kleaf kernel build integration
-├── packages/            # Built-in Android apps (Settings, Launcher3, SystemUI)
+├── packages/
+│   └── modules/adb/     # ADB daemon/host source (moved out of system/core/)
+├── prebuilts/           # Prebuilt toolchains, Clang/LLVM, JDK, host build binaries
 ├── system/
-│   ├── core/            # Low-level native utilities: init (PID 1), logd, debuggerd, adb
+│   ├── core/            # Low-level native utilities: init (PID 1), logd, debuggerd
 │   ├── sepolicy/        # Core platform SELinux policy rules (.te)
 │   └── bpf/             # Extended Berkeley Packet Filter network monitoring engine
 └── tools/               # Host developer tools, Trade Federation (tradefed), ATest
@@ -314,12 +320,12 @@ aosp/
   quiz={{
     question: 'You need to modify the low-level init service that mounts /system and starts Zygote. In which top-level directory does init source code live?',
     options: [
+      'system/core/init/',
       'frameworks/base/',
       'packages/apps/Init/',
-      'system/core/init/',
       'device/generic/goldfish/',
-    ],
-    answer: 2,
+],
+    answer: 0,
     explain:
       'init is the first native userspace process (PID 1). It is a core native system binary located under system/core/init/. Java framework services live in frameworks/base, and apps live in packages/apps.',
   }}
@@ -347,7 +353,7 @@ user : user adm sudo dip plugdev kvm cvdnetwork render`,
       output: `project frameworks/base/                    branch my-feature-branch
  -m     core/java/android/os/Binder.java
 project system/core/
- --     (no branch, on tag android-14.0.0_r50)`,
+ --     (no branch, on android-latest-release manifest)`,
       tip: 'Never run "git pull" manually inside an AOSP directory. Always use "repo sync -c -j$(nproc)" to keep all 1,000 repositories synchronized to the project manifest.',
     },
     {
@@ -495,7 +501,7 @@ The bar is a **verified, bootable AOSP development environment with instant dire
 - Installed required build packages and verified `repo >= 2.4`.
 - Configured KVM permissions for Cuttlefish.
 - Synchronized source tree from `android-latest-release`.
-- Mapped the 12 top-level directories of the AOSP source tree from memory.
+- Mapped the key top-level directories of the AOSP source tree (including `external/`, `prebuilts/`, and `packages/modules/adb/`).
 
 <Reward xp={500} badge="Basecamp Established" />
 

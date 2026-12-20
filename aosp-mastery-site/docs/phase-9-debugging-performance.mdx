@@ -424,7 +424,7 @@ $1 = 4`,
       'A pointer was dereferenced whose value was null (0x0), which resides in unmapped virtual memory space.',
       'SELinux blocked the network socket.',
       'The CPU overheated and throttled.',
-    ],
+],
     answer: 1,
     explain:
       'SEGV_MAPERR occurs when an address is accessed that does not exist in any valid virtual memory mapping. Address 0x0 is deliberately kept unmapped by the kernel to guarantee that null pointer dereferences immediately trigger a hardware exception.',

@@ -334,8 +334,9 @@ export function FurtherReading({links = []}) {
  * Breaks down unfamiliar keywords, abbreviations, and acronyms with full
  * names, plain-English definitions, and practical AOSP context.
  */
-export function KeywordSpotlight({terms = []}) {
-  if (terms.length === 0) return null;
+export function KeywordSpotlight({terms = [], keywords = []}) {
+  const list = terms.length > 0 ? terms : keywords;
+  if (list.length === 0) return null;
   return (
     <div className={styles.keywordSpotlight}>
       <div className={styles.spotlightHeader}>
@@ -343,20 +344,30 @@ export function KeywordSpotlight({terms = []}) {
         <h4 className={styles.spotlightTitle}>Keywords & Acronyms Demystified</h4>
       </div>
       <div className={styles.spotlightGrid}>
-        {terms.map((t, i) => (
-          <div key={i} className={styles.spotlightCard}>
-            <div className={styles.spotlightCardTop}>
-              <code className={styles.spotlightTerm}>{t.term}</code>
-              {t.full && <span className={styles.spotlightFull}>{t.full}</span>}
+        {list.map((t, i) => {
+          const full = t.full || t.fullName;
+          const meaning = t.meaning || t.plainEnglish;
+          const context = t.context || t.aospContext;
+          return (
+            <div key={i} className={styles.spotlightCard}>
+              <div className={styles.spotlightCardTop}>
+                <code className={styles.spotlightTerm}>{t.term}</code>
+                {full && <span className={styles.spotlightFull}>{full}</span>}
+              </div>
+              {t.pronunciation && (
+                <p className={styles.spotlightContext}>
+                  <em>Pronounced: {t.pronunciation}</em>
+                </p>
+              )}
+              <p className={styles.spotlightMeaning}>{meaning}</p>
+              {context && (
+                <p className={styles.spotlightContext}>
+                  <strong>Why it matters:</strong> {context}
+                </p>
+              )}
             </div>
-            <p className={styles.spotlightMeaning}>{t.meaning}</p>
-            {t.context && (
-              <p className={styles.spotlightContext}>
-                <strong>Why it matters:</strong> {t.context}
-              </p>
-            )}
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );
@@ -382,25 +393,55 @@ export function DeepDive({title, icon = '🔬', defaultOpen = true, children}) {
  * Line-by-line syntax annotation box for demystifying tricky C++/C language
  * keywords and macros (explicit, noexcept, container_of, volatile, etc.).
  */
-export function CodeAnnotator({title = 'Syntax Breakdown', items = []}) {
-  if (items.length === 0) return null;
+export function CodeAnnotator({
+  title = 'Syntax Breakdown',
+  items = [],
+  code,
+  annotations = [],
+}) {
+  const hasItems = items && items.length > 0;
+  const hasAnnotations = Boolean(code) || (annotations && annotations.length > 0);
+  if (!hasItems && !hasAnnotations) return null;
+
   return (
     <div className={styles.annotatorBox}>
       <h5 className={styles.annotatorTitle}>
         <span className={styles.annotatorIcon}>🔎</span> {title}
       </h5>
-      <dl className={styles.annotatorList}>
-        {items.map((item, i) => (
-          <div key={i} className={styles.annotatorItem}>
-            <dt className={styles.annotatorTerm}>
-              <code>{item.syntax}</code>
-            </dt>
-            <dd className={styles.annotatorDesc}>
-              <strong>{item.purpose}:</strong> {item.explanation}
-            </dd>
-          </div>
-        ))}
-      </dl>
+      {code && (
+        <pre className={styles.debugPre}>
+          {code
+            .split('\n')
+            .map((ln, idx) => `${String(idx + 1).padStart(2, ' ')} | ${ln}`)
+            .join('\n')}
+        </pre>
+      )}
+      {hasItems && (
+        <dl className={styles.annotatorList}>
+          {items.map((item, i) => (
+            <div key={i} className={styles.annotatorItem}>
+              <dt className={styles.annotatorTerm}>
+                <code>{item.syntax}</code>
+              </dt>
+              <dd className={styles.annotatorDesc}>
+                <strong>{item.purpose}:</strong> {item.explanation}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {!hasItems && annotations && annotations.length > 0 && (
+        <dl className={styles.annotatorList}>
+          {annotations.map((ann, i) => (
+            <div key={i} className={styles.annotatorItem}>
+              <dt className={styles.annotatorTerm}>
+                <code>Line {ann.line}</code>
+              </dt>
+              <dd className={styles.annotatorDesc}>{ann.comment}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
     </div>
   );
 }
@@ -408,14 +449,23 @@ export function CodeAnnotator({title = 'Syntax Breakdown', items = []}) {
 /**
  * Side-by-side comparison table to eliminate common confusions
  * between closely related concepts.
+ * Supports both (leftHeader/rightHeader + row.left/right) and
+ * (conceptA/conceptB objects + row.conceptA/conceptB).
  */
 export function ConceptComparison({
   title,
-  leftHeader = 'Concept A',
-  rightHeader = 'Concept B',
+  leftHeader,
+  rightHeader,
+  conceptA,
+  conceptB,
   rows = [],
 }) {
   if (rows.length === 0) return null;
+  const resolvedLeftTitle = leftHeader || conceptA?.name || 'Concept A';
+  const resolvedRightTitle = rightHeader || conceptB?.name || 'Concept B';
+  const leftDesc = conceptA?.description;
+  const rightDesc = conceptB?.description;
+
   return (
     <div className={styles.comparisonWrapper}>
       {title && <h5 className={styles.comparisonTitle}>⚖️ {title}</h5>}
@@ -423,16 +473,22 @@ export function ConceptComparison({
         <thead>
           <tr>
             <th className={styles.compFeatureCol}>Feature / Dimension</th>
-            <th className={styles.compHeaderCol}>{leftHeader}</th>
-            <th className={styles.compHeaderCol}>{rightHeader}</th>
+            <th className={styles.compHeaderCol}>
+              <div>{resolvedLeftTitle}</div>
+              {leftDesc && <small style={{fontWeight: 400}}>{leftDesc}</small>}
+            </th>
+            <th className={styles.compHeaderCol}>
+              <div>{resolvedRightTitle}</div>
+              {rightDesc && <small style={{fontWeight: 400}}>{rightDesc}</small>}
+            </th>
           </tr>
         </thead>
         <tbody>
           {rows.map((r, i) => (
             <tr key={i}>
               <td className={styles.compFeatureCell}>{r.feature}</td>
-              <td>{r.left}</td>
-              <td>{r.right}</td>
+              <td>{r.left ?? r.conceptA}</td>
+              <td>{r.right ?? r.conceptB}</td>
             </tr>
           ))}
         </tbody>
@@ -471,16 +527,16 @@ export function DevGotcha({title = 'Developer & Tester Struggle Zone', traps = [
         {traps.map((t, i) => (
           <div key={i} className={styles.devGotchaItem}>
             <div className={styles.devGotchaTrap}>
-              <span className={styles.gotchaNum}>#{i + 1}</span> {t.trap}
+              <span className={styles.gotchaNum}>#{i + 1}</span> {t.trap || t.name}
             </div>
             {t.symptom && (
               <p className={styles.gotchaRow}>
                 <strong className={styles.gotchaLabelRed}>Symptom:</strong> {t.symptom}
               </p>
             )}
-            {t.why && (
+            {(t.why || t.cause) && (
               <p className={styles.gotchaRow}>
-                <strong className={styles.gotchaLabelOrange}>Why it happens:</strong> {t.why}
+                <strong className={styles.gotchaLabelOrange}>Why it happens:</strong> {t.why || t.cause}
               </p>
             )}
             {t.fix && (
@@ -562,30 +618,38 @@ export function DebugToolkit({title = 'Debugging Arsenal & How-Tos', tools = []}
         ))}
       </div>
       <div className={styles.debugContent}>
-        {tools[activeTab] && (
-          <div>
-            <div className={styles.debugDesc}>
-              <strong>Purpose:</strong> {tools[activeTab].purpose}
+        {tools[activeTab] && (() => {
+          const tool = tools[activeTab];
+          const purpose = tool.purpose || tool.desc || tool.whatItDoes;
+          const tip = tool.tip || tool.whenToUse;
+          const output = tool.sampleOutput || tool.output;
+          return (
+            <div>
+              {purpose && (
+                <div className={styles.debugDesc}>
+                  <strong>Purpose:</strong> {purpose}
+                </div>
+              )}
+              {tool.command && (
+                <div className={styles.debugCmdBox}>
+                  <span className={styles.debugCmdLabel}>Command:</span>
+                  <code>{tool.command}</code>
+                </div>
+              )}
+              {tip && (
+                <div className={styles.debugTip}>
+                  <strong>💡 Pro-Tip:</strong> {tip}
+                </div>
+              )}
+              {output && (
+                <details className={styles.debugOutputDetails}>
+                  <summary>View Sample Diagnostic Output</summary>
+                  <pre className={styles.debugPre}>{output}</pre>
+                </details>
+              )}
             </div>
-            {tools[activeTab].command && (
-              <div className={styles.debugCmdBox}>
-                <span className={styles.debugCmdLabel}>Command:</span>
-                <code>{tools[activeTab].command}</code>
-              </div>
-            )}
-            {tools[activeTab].tip && (
-              <div className={styles.debugTip}>
-                <strong>💡 Pro-Tip:</strong> {tools[activeTab].tip}
-              </div>
-            )}
-            {tools[activeTab].sampleOutput && (
-              <details className={styles.debugOutputDetails}>
-                <summary>View Sample Diagnostic Output</summary>
-                <pre className={styles.debugPre}>{tools[activeTab].sampleOutput}</pre>
-              </details>
-            )}
-          </div>
-        )}
+          );
+        })()}
       </div>
     </div>
   );

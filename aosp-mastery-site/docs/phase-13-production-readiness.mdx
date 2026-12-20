@@ -490,11 +490,11 @@ All tests passed!`,
     question: 'How does Gralloc achieve zero-copy graphics rendering between the camera sensor and the display screen?',
     options: [
       'By converting all images to JPEG files in /data/local/tmp.',
-      'By allocating Linux dma-buf hardware memory shared directly across camera ISP, GPU, and display hardware blocks without CPU memory copies.',
       'By using WebSockets over loopback.',
       'By running all graphics inside system_server.',
-    ],
-    answer: 1,
+      'By allocating Linux dma-buf hardware memory shared directly across camera ISP, GPU, and display hardware blocks without CPU memory copies.',
+],
+    answer: 3,
     explain:
       'Gralloc allocates contiguous or scatter-gather hardware memory handles backed by Linux dma-buf file descriptors. Hardware components (Camera ISP, GPU, Display Processing Unit) map the exact same physical memory pages, eliminating CPU memory copy overhead.',
   }}

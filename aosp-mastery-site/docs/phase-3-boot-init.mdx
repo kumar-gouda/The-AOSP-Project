@@ -370,12 +370,12 @@ adb shell getprop persist.vendor.demo.active`}
   quiz={{
     question: 'Why does first-stage init execute from a ramdisk before the /system partition is mounted?',
     options: [
-      'The Linux kernel cannot read ext4 or erofs filesystems directly.',
       'The physical partitions are dynamic, encrypted, and require dm-verity verification and early kernel modules loaded before mounting.',
+      'The Linux kernel cannot read ext4 or erofs filesystems directly.',
       'It allows the bootloader to run Python scripts.',
       'First-stage init is only used when the phone is connected to USB.',
-    ],
-    answer: 1,
+],
+    answer: 0,
     explain:
       'First-stage init contains the minimal tools required to load storage controller modules, initialize cryptographic dm-verity devices, and mount the real /system partition.',
   }}
@@ -389,7 +389,7 @@ adb shell getprop persist.vendor.demo.active`}
       'init considers the exit an unexpected failure and respawns the service in a loop.',
       'init permanently disables all other background services.',
       'The process becomes a zombie that cannot be killed.',
-    ],
+],
     answer: 1,
     explain:
       'By default, init assumes services are persistent daemons. If a service exits without oneshot, init restarts it automatically.',

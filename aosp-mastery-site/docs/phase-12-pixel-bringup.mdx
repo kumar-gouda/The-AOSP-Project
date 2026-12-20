@@ -51,8 +51,12 @@ A **self-built Android operating system booting on your physical Pixel**: you wi
   ]}
 />
 
-:::danger Irreversible Hardware Risk: Read Before Flashing
-Unlocking the bootloader **permanently wipes all data on the device**. Flashing mismatched images or improperly relocking the bootloader can cause a permanent, unrecoverable **hard brick**. Use **only a secondary/dedicated development device**. If you do not have hardware, complete Phase 11 and proceed directly to Phase 13 — the architectural concepts are identical.
+:::warning Android 16+ Change Notice: Pixel Device Trees
+Starting with **Android 16**, Google stopped publishing Pixel device trees (`device/google/husky/`, driver binaries, and full commit histories) directly into AOSP; `device/google/` in AOSP now focuses on **Cuttlefish** as the hardware-neutral reference target. Treat the `husky` commands below as **historical/pre-Android 16 reference** or community-extracted bring-up study—not an out-of-the-box workflow on `android-latest-release`.
+:::
+
+:::danger Hardware Risk: Read Before Flashing
+Unlocking the bootloader **permanently wipes all data on the device**. Flashing mismatched images or improperly relocking the bootloader on a custom build can leave the device unable to boot (potentially requiring factory recovery—or worse if OEM unlock/rollback state is lost). **Never relock a bootloader after flashing self-built test-key images.** Use **only a secondary/dedicated development device**, or stay on Cuttlefish.
 :::
 
 ---
@@ -187,7 +191,7 @@ tar -xzf google_devices-husky-*.tgz
 ```
 
 <WhyItWorked>
-The extraction script prompts you to accept the license agreement, then extracts binary blobs (Mali GPU drivers, Qualcomm/Tensor radio firmware, audio calibration profiles) into `vendor/google/` and `vendor/google_devices/husky/`. When you execute the build, Soong copies these into `/vendor` inside `super.img`.
+The extraction script prompts you to accept the license agreement, then extracts binary blobs (Mali GPU drivers, Tensor modem/radio firmware, audio calibration profiles) into `vendor/google/` and `vendor/google_devices/husky/`. When you execute the build, Soong copies these into `/vendor` inside `super.img`. *(Note: Pixel 8/8 Pro use Google Tensor G3, not Qualcomm silicon.)*
 </WhyItWorked>
 
 ---
@@ -199,8 +203,9 @@ Source the environment and select your hardware target:
 ```bash
 source build/envsetup.sh
 
-# Lunch target syntax: aosp_<codename>-<build-variant>
-lunch aosp_husky-userdebug
+# Three-part lunch syntax (matching Phase 2): aosp_<codename>-<release_config>-<build_variant>
+# Example on a pre-Android 16 Pixel tree (community-extracted or archived tag):
+lunch aosp_husky-<release_config>-userdebug
 
 # Compile complete factory image set
 m -j$(nproc)
@@ -351,11 +356,11 @@ Rebooting                                          OKAY [  0.002s]`,
     question: 'Why must you NEVER execute `fastboot flashing lock` after flashing self-built custom AOSP images on a Pixel?',
     options: [
       'Because locking the bootloader deletes all contact photos.',
-      'Because locking the bootloader enables hardware cryptographic verification against Google’s factory production keys; because self-built images are signed with test keys, the phone will refuse to boot AND refuse to unlock, permanently bricking the device.',
       'Because fastboot cannot run on locked phones.',
+      'Because locking the bootloader enables hardware cryptographic verification against Google’s factory production keys; because self-built images are signed with test keys, the phone will refuse to boot AND refuse to unlock, permanently bricking the device.',
       'Because locking the bootloader uninstalls the Linux kernel.',
-    ],
-    answer: 1,
+],
+    answer: 2,
     explain:
       'This is the number one cause of hard-bricked development phones. Locking the bootloader turns on strict hardware AVB verification. If the boot image signature does not chain back to Google’s hardware fused root-of-trust, the bootloader rejects the image. If OEM Unlocking is disabled, you cannot unlock it again over USB, turning the device into a paperweight.',
   }}
@@ -368,7 +373,7 @@ Rebooting                                          OKAY [  0.002s]`,
 <BreakIt
   items={[
     'Symptom: extract-google_devices-<codename>.sh fails with "checksum mismatch". Cause: The downloaded vendor binary tarball does not match the exact AOSP source git tag currently checked out. Fix: Check repo status, inspect build/make/core/build_id.mk for the build ID, and download the exact matching driver archive.',
-    'Symptom: Device boots into Qualcomm / EDL emergency download mode or Tensor Crashdump. Cause: Flashed mismatched radio or bootloader firmware. Fix: Flash the official Google factory image bundle using flash-all.sh to restore baseline firmware before trying custom images again.',
+    'Symptom: Device boots into Tensor Crashdump (or EDL on non-Pixel Qualcomm boards). Cause: Flashed mismatched radio or bootloader firmware. Fix: Flash the official Google factory image bundle using flash-all.sh to restore baseline firmware before trying custom images again.',
     'Symptom: fastboot flashall fails with "fastboot: error: could not load android-info.txt". Cause: Running fastboot outside of the Android build environment. Fix: Ensure ANDROID_PRODUCT_OUT environment variable is set or run from out/target/product/<codename>/.',
   ]}
 />

@@ -395,7 +395,7 @@ Rebooting into fastbootd...
       'Because system and vendor are logical partitions located inside the physical super.img container, and the firmware bootloader lacks the software stack to parse dynamic partition metadata.',
       'Because fastboot does not support USB 3.0.',
       'Because system images must be compiled on the phone.',
-    ],
+],
     answer: 1,
     explain:
       'Firmware bootloaders are kept as small and minimal as possible. They cannot read Linux device-mapper dynamic tables. Flashing logical partitions requires entering fastbootd (userspace fastboot), which runs on top of a full Linux kernel and understands dynamic partition layouts.',

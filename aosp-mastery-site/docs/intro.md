@@ -39,9 +39,9 @@ Every unit follows the same shape, so you never re-orient:
 
 ## Verified against the official docs
 
-Every external fact in this course is either verified against
-[source.android.com](https://source.android.com) or explicitly marked
-`[VERIFY]`. Nothing is stated from memory.
+External AOSP facts, build targets, and commands are checked against
+[source.android.com](https://source.android.com). Any illustrative mock outputs
+or historical pre-Android 16 examples are explicitly labeled in the unit.
 
 ## Learning Tools & Navigation
 

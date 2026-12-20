@@ -19,17 +19,23 @@ if [[ ! -d "$IMAGE_DIR" ]]; then
 fi
 
 if [[ -f "$IMAGE_DIR/super.img" ]]; then
-  echo "Converting sparse super.img to raw if needed..."
+  RAW_SUPER="$IMAGE_DIR/super.raw.img"
   if command -v simg2img >/dev/null 2>&1; then
-    simg2img "$IMAGE_DIR/super.img" "$IMAGE_DIR/super.raw.img" || cp "$IMAGE_DIR/super.img" "$IMAGE_DIR/super.raw.img"
+    echo "Converting sparse super.img to raw if needed..."
+    simg2img "$IMAGE_DIR/super.img" "$RAW_SUPER" || cp "$IMAGE_DIR/super.img" "$RAW_SUPER"
+  else
+    echo "Warning: simg2img not found; assuming super.img is already raw."
+    cp "$IMAGE_DIR/super.img" "$RAW_SUPER"
   fi
 
   if command -v lpunpack >/dev/null 2>&1; then
     echo "Unpacking dynamic partitions using lpunpack..."
     mkdir -p "$IMAGE_DIR/unpacked"
-    lpunpack "$IMAGE_DIR/super.raw.img" "$IMAGE_DIR/unpacked/"
+    lpunpack "$RAW_SUPER" "$IMAGE_DIR/unpacked/"
     echo "Dynamic partitions extracted:"
     ls -lh "$IMAGE_DIR/unpacked"
+  else
+    echo "Warning: lpunpack not found; skipping dynamic partition unpack."
   fi
 fi
 

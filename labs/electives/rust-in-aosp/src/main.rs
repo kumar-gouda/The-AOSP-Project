@@ -1,5 +1,11 @@
-//! Rust native daemon starter for AOSP userspace
+//! Minimal Rust native daemon starter for AOSP userspace (elective).
+//! Note: On Android, initialize `logger::init(...)` via `liblogger` so
+//! `log::info!` routes to logcat; on host Cargo builds, logs are no-ops
+//! unless a logger backend is installed.
+
+use log::info;
+
 fn main() {
-    println!("[Rust Daemon] Initialized with safe memory concurrency.");
-    println!("[Rust Daemon] Ready to handle IPC transactions.");
+    info!("Rust native daemon initialized.");
+    println!("[Rust Daemon] Initialized (build with Soong liblogger for logcat output).");
 }
