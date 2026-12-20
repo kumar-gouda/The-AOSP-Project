@@ -42,3 +42,5 @@ bash labs/verify.sh --dry-run
 # Verify a specific scope (core | track-a | track-b | track-c | track-d | track-e | electives | all)
 bash labs/verify.sh --scope core
 ```
+
+> **Verification scope honesty:** `labs/verify.sh` checks directory integrity, `bash -n`, Python AST + `gki_abi_checker.py --self-test` (real CRC diff unit tests), and `01-abi-probe` (`-Werror`). GitHub Actions CI runs `c02`, `c07` (including negative `--trigger` bug proofs via `check_triggered_bugs.sh`), and `track-a/host-core` under separate `asan-ubsan` and `tsan` presets. Soong/Java/NDK/kernel `.ko`/SELinux enforcing/VTS checks require a Linux KVM AOSP host.

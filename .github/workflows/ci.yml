@@ -97,6 +97,9 @@ jobs:
           cmake --preset "${{ matrix.preset }}"
           cmake --build --preset "${{ matrix.preset }}"
           ctest --preset "${{ matrix.preset }}"
+          if [[ "${{ matrix.preset }}" == "asan-ubsan" ]]; then
+            bash check_triggered_bugs.sh build/asan-ubsan
+          fi
 
       - name: Configure, build, and test track-a host-core (${{ matrix.preset }})
         working-directory: labs/tracks/track-a-framework-middleware/host-core

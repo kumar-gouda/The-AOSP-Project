@@ -147,6 +147,7 @@ MODULES=(
   "core/c07-native-debugging/CMakeLists.txt"
   "core/c07-native-debugging/CMakePresets.json"
   "core/c07-native-debugging/Makefile"
+  "core/c07-native-debugging/check_triggered_bugs.sh"
   "core/c07-native-debugging/src/uaf_target.cpp"
   "core/c07-native-debugging/src/uaf_fixed.cpp"
   "core/c07-native-debugging/src/deadlock_target.cpp"
@@ -231,6 +232,7 @@ log_info "Step 2: Checking bash syntax (bash -n)..."
 SH_SCRIPTS=(
   "verify.sh"
   "core/c01-env-and-cuttlefish/verify_env.sh"
+  "core/c07-native-debugging/check_triggered_bugs.sh"
   "tracks/track-c-bsp-kernel/02-gki/verify_gki.sh"
   "tracks/track-c-bsp-kernel/05-image-analysis/unpack_images.sh"
   "tracks/track-e-build-hardening/02-patch-series/setup-git-hooks.sh"
@@ -290,6 +292,11 @@ if [[ $DRY_RUN -eq 0 ]]; then
         log_pass "02-gki Python syntax valid ($PY)"
       else
         log_fail "02-gki" "Python syntax error"
+      fi
+      if "$PY" -B "$SCRIPT_DIR/tracks/track-c-bsp-kernel/02-gki/gki_abi_checker.py" --self-test >/dev/null 2>&1; then
+        log_pass "02-gki gki_abi_checker.py --self-test passed (real CRC diffs)"
+      else
+        log_fail "02-gki" "gki_abi_checker.py --self-test failed"
       fi
     else
       echo -e "  [${YELLOW}SKIP${NC}] No working Python interpreter found. Skipping 02-gki syntax check."
