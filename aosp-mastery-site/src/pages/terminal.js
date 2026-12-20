@@ -12,7 +12,7 @@ export default function TerminalPage() {
       <main className="container margin-vert--lg">
         <Heading as="h1">Interactive ADB Terminal Sandbox</Heading>
         <p>
-          Practice interacting with a virtual Android 15 / Linux 6.1 GKI device in real time.
+          Practice interacting with a virtual Android 17 / ACK 6.18 GKI device in real time.
           Inspect running services via <code>adb shell service list</code>, examine declared Treble/AIDL HALs with <code>adb shell lshal</code>, query system properties, toggle SELinux modes, and read simulated kernel driver nodes.
         </p>
 
@@ -24,7 +24,7 @@ export default function TerminalPage() {
           <h3>Suggested Scenarios to Try</h3>
           <ul>
             <li>
-              <strong>Query System Properties:</strong> Run <code>adb shell getprop ro.build.version.release</code> to verify Android 15.
+              <strong>Query System Properties:</strong> Run <code>adb shell getprop ro.build.version.release</code> to verify Android 17.
             </li>
             <li>
               <strong>Treble &amp; HAL Inspection:</strong> Run <code>adb shell lshal</code> to see the custom AIDL HAL registered under <code>android.hardware.custom/default</code>.

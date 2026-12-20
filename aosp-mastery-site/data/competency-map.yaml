@@ -1,36 +1,32 @@
 # AOSP Mastery - Competency Map
 #
-# The single source of truth (plan section 9). Everything else references this
-# file: the skill tree, the XP logic, and the capstone grader.
+# Single source of truth for phases, tracks, XP, Roadmap, and competency checks.
+# Validated at build time by data/load-competency-map.mjs.
 #
-# Schema (per plan section 9):
-#   id            stable machine id ("<phase>.<slug>")
-#   title         human readable
-#   proves        list of skills this competency demonstrates
-#   artifact      the Project Spine artifact produced (plan section 4.8)
-#   testing       the testing-thread expectation at this layer (plan section 4.7)
-#   masteredWhen  the observable, checkable bar
-#   tier          the highest tier this competency contributes to (plan section 4.9)
-#
-# Tiers (plan section 4.9): Recruit < Builder < Engineer < Architect < Master
-#
-# NOTE: content mirrors plan sections 4.7, 4.8, 4.9 and 6.1 in intent.
-# No phase, skill, or artifact is invented here.
+# Tiers:  Recruit < Builder < Engineer < Architect < Master
+# Tracks: core | framework | hmi | bsp | multimedia | integration | elective
 
-version: 1
+version: 2
 verifiedAgainst: android17
 tiers: [Recruit, Builder, Engineer, Architect, Master]
+tracks: [core, framework, hmi, bsp, multimedia, integration, elective]
 
 phases:
   - id: p-1.foundation
+    docId: phase-minus-1-foundation
     title: Foundation (C++17 + systems-C)
+    subtitle: C++17 for userspace & Systems-C for kernel
+    track: core
+    hours: 6
+    xp: 500
+    difficulty: Intermediate
     spinePhase: "-1"
     competencies:
       - id: p-1.cpp17
         title: C++17 for AOSP userspace
         proves: [RAII, smart-pointers, move-semantics, const-correctness, optional-variant-string_view, sp-wp, error-as-return-value]
         artifact: "labs/core/c02-cpp17-core"
-        testing: GTest/GMock fundamentals
+        testing: GTest/GMock fundamentals (ASan/UBSan + TSan)
         masteredWhen: a tested, memory-safe C++17 library builds and its GTest suite passes
         tier: Builder
       - id: p-1.systemsc
@@ -40,9 +36,16 @@ phases:
         testing: hand-written C program inspected with objdump
         masteredWhen: a C program prints its own ABI details via objdump
         tier: Builder
+        track: bsp
 
   - id: p0.basecamp
+    docId: phase-0-basecamp
     title: Basecamp (verified environment gate)
+    subtitle: Hardware gate, android-latest-release repo, Cuttlefish KVM setup
+    track: core
+    hours: 3
+    xp: 500
+    difficulty: Beginner
     spinePhase: "0"
     competencies:
       - id: p0.gate
@@ -50,7 +53,7 @@ phases:
         proves: [disk-400gb, ram-64gb, 64-bit-linux, glibc-2.17, repo-launcher-2.4]
         artifact: "labs/core/c01-env-and-cuttlefish"
         testing: self-check script passes every line
-        masteredWhen: the section 5.1 self-check passes on the learner's machine
+        masteredWhen: the verify_env.sh self-check passes on the learner's machine
         tier: Recruit
       - id: p0.tree
         title: AOSP tree navigation
@@ -61,7 +64,13 @@ phases:
         tier: Recruit
 
   - id: p1.systems
+    docId: phase-1-systems
     title: Systems Foundations
+    subtitle: Virtual memory, IPC (pipes, shm, signals), strace on ARM64
+    track: core
+    hours: 5
+    xp: 500
+    difficulty: Intermediate
     spinePhase: "1"
     competencies:
       - id: p1.ipc
@@ -80,7 +89,13 @@ phases:
         tier: Builder
 
   - id: p2.build
+    docId: phase-2-build-system
     title: Build System
+    subtitle: Soong (Android.bp), Kati, aosp_current lunch targets, incremental builds
+    track: core
+    hours: 8
+    xp: 500
+    difficulty: Intermediate
     spinePhase: "2"
     competencies:
       - id: p2.soong
@@ -88,11 +103,17 @@ phases:
         proves: [repo-manifest, blueprint-bp, kati, ninja, incremental-build]
         artifact: "labs/core/c04-soong-and-build"
         testing: unit tested
-        masteredWhen: a clean build boots on Cuttlefish, unaided
+        masteredWhen: a clean build boots on Cuttlefish via cvd create, unaided
         tier: Builder
 
   - id: p3.boot
+    docId: phase-3-boot-init
     title: Boot and Init
+    subtitle: First-stage/second-stage init (PID 1), init.rc, logcat vs dmesg
+    track: core
+    hours: 4
+    xp: 500
+    difficulty: Intermediate
     spinePhase: "3"
     competencies:
       - id: p3.init
@@ -104,7 +125,13 @@ phases:
         tier: Builder
 
   - id: p4.kernel-foundations
+    docId: phase-4-kernel-foundations
     title: Kernel Foundations
+    subtitle: ACK 6.18, GKI, KMI frozen symbol list, Kleaf/Bazel builds
+    track: bsp
+    hours: 6
+    xp: 500
+    difficulty: Advanced
     spinePhase: "4"
     competencies:
       - id: p4.gki
@@ -116,7 +143,13 @@ phases:
         tier: Engineer
 
   - id: p5.native-runtime
+    docId: phase-5-native-runtime
     title: Native Userspace and Runtime
+    subtitle: Bionic libc, NDK daemon, ART, Zygote fork model, atest
+    track: core
+    hours: 5
+    xp: 500
+    difficulty: Intermediate
     spinePhase: "5"
     competencies:
       - id: p5.native
@@ -127,15 +160,22 @@ phases:
         masteredWhen: a native daemon runs from first boot with no manual step
         tier: Engineer
       - id: p5.rust
-        title: Rust literacy (read-only)
+        title: Rust literacy (elective, read-only)
         proves: [rust-modules, rust-binaries, rust-tests]
         artifact: "labs/electives/rust-in-aosp"
         testing: not-yet (literacy only - enough not to be blocked)
         masteredWhen: the learner can read Rust files in the tree without being blocked
         tier: Engineer
+        track: elective
 
   - id: p6.hal-binder
+    docId: phase-6-hal-binder
     title: HAL, Treble and Binder
+    subtitle: CabinSense @VintfStability AIDL HAL, callbacks, linkToDeath, VINTF, VTS
+    track: framework
+    hours: 6
+    xp: 500
+    difficulty: Advanced
     spinePhase: "6"
     competencies:
       - id: p6.hal
@@ -147,19 +187,31 @@ phases:
         tier: Engineer
 
   - id: p7.framework
+    docId: phase-7-framework-layer
     title: Framework Layer
+    subtitle: CabinSenseService, direct Java AIDL stub, VHAL & CarPropertyManager
+    track: framework
+    hours: 5
+    xp: 500
+    difficulty: Intermediate
     spinePhase: "7"
     competencies:
       - id: p7.service
-        title: SystemService pattern
-        proves: [system_server, systemservice, app-facing-aidl]
+        title: SystemService & CarService pattern
+        proves: [system_server, systemservice, app-facing-aidl, car-property-manager]
         artifact: "labs/tracks/track-a-framework-middleware/04-car-service"
         testing: system-side unit test (atest on a framework module)
-        masteredWhen: kernel/HAL work is callable as a normal Android API from an app
+        masteredWhen: HAL/VHAL state is callable as a normal Android/AAOS API
         tier: Engineer
 
   - id: p8.security
+    docId: phase-8-security-model
     title: Security Model
+    subtitle: Treble SELinux split (coredomain vs. vendor HAL), service_contexts, AVB 2.0
+    track: core
+    hours: 5
+    xp: 500
+    difficulty: Advanced
     spinePhase: "8"
     competencies:
       - id: p8.selinux
@@ -167,23 +219,35 @@ phases:
         proves: [selinux-policy, contexts, permissions, keystore, verified-boot]
         artifact: "labs/core/c06-selinux-essentials"
         testing: SELinux test components via CTS
-        masteredWhen: the service runs cleanly under enforcing
+        masteredWhen: the service runs cleanly under enforcing with zero vendor_service_contexts
         tier: Engineer
 
   - id: p9.debugging
+    docId: phase-9-debugging-performance
     title: Debugging and Performance
+    subtitle: Deterministic UAF, deadlock & dangling callback triage, tombstones, Perfetto
+    track: core
+    hours: 4
+    xp: 500
+    difficulty: Intermediate
     spinePhase: "9"
     competencies:
       - id: p9.debug
         title: On-device diagnosis
         proves: [adb, tombstones, perfetto, ftrace, seeded-bug-diagnosis]
         artifact: "labs/core/c07-native-debugging"
-        testing: diagnose three seeded bugs with on-device tools only
-        masteredWhen: three seeded bugs are diagnosed with on-device tools alone
+        testing: diagnose three seeded bugs with ASan/TSan and on-device tools
+        masteredWhen: all three seeded bugs are diagnosed and fixed cleanly
         tier: Engineer
 
   - id: p10.kernel-mastery
+    docId: phase-10-kernel-mastery
     title: Kernel Mastery
+    subtitle: Loadable kernel modules (.ko), /proc seq_file, Kleaf build, insmod
+    track: bsp
+    hours: 6
+    xp: 500
+    difficulty: Advanced
     spinePhase: "10"
     competencies:
       - id: p10.module
@@ -195,7 +259,13 @@ phases:
         tier: Architect
 
   - id: p10_5.drivers
+    docId: phase-10-5-drivers
     title: Kernel Subsystems and Drivers
+    subtitle: Char/IIO devices, Device Tree (.dts), void remove() (Linux 6.11+), KUnit
+    track: bsp
+    hours: 8
+    xp: 500
+    difficulty: Advanced
     spinePhase: "10.5"
     competencies:
       - id: p10_5.driver
@@ -207,7 +277,13 @@ phases:
         tier: Architect
 
   - id: p11.real-device
+    docId: phase-11-real-device
     title: Real Device Fundamentals
+    subtitle: Partition layout (super.img, vbmeta), A/B slots, GBL, fastboot unlock
+    track: bsp
+    hours: 3
+    xp: 500
+    difficulty: Intermediate
     spinePhase: "11"
     competencies:
       - id: p11.partitions
@@ -219,19 +295,31 @@ phases:
         tier: Architect
 
   - id: p12.pixel
-    title: Pixel Bring-Up Workshop (elective)
+    docId: phase-12-pixel-bringup
+    title: Board Bring-Up Workshop (elective)
+    subtitle: "[Elective] BoardConfig.mk, vendor blobs, flashing, brick prevention"
+    track: bsp
+    hours: 10
+    xp: 500
+    difficulty: Advanced
     spinePhase: "12"
     competencies:
       - id: p12.bringup
-        title: Build, flash, boot on a Pixel
-        proves: [device-google-tree, vendor-binaries, lunch-aosp_husky, flashall, unlock]
+        title: Build, flash, boot on target hardware
+        proves: [device-tree, vendor-binaries, board-config, flashall, unlock]
         artifact: "labs/tracks/track-c-bsp-kernel/06-board-bringup"
         testing: not-yet (hardware bring-up; risks documented)
-        masteredWhen: a self-built image boots on the learner's own Pixel
+        masteredWhen: a self-built image boots on the learner's target hardware
         tier: Master
 
   - id: p13.production
+    docId: phase-13-production-readiness
     title: Production Readiness
+    subtitle: Hardening (CFI, Fortify, StackProtector), APEX, Graphics/Camera, Tradefed
+    track: integration
+    hours: 6
+    xp: 500
+    difficulty: Advanced
     spinePhase: "13"
     competencies:
       - id: p13.extras
@@ -243,7 +331,13 @@ phases:
         tier: Architect
 
   - id: p14.contribution
+    docId: phase-14-contribution
     title: Contribution Workflow
+    subtitle: Upstream Gerrit workflow, commit-msg hooks, repo upload etiquette
+    track: integration
+    hours: 3
+    xp: 500
+    difficulty: Intermediate
     spinePhase: "14"
     competencies:
       - id: p14.gerrit
@@ -255,13 +349,19 @@ phases:
         tier: Architect
 
   - id: p15.capstone
-    title: Capstone
+    docId: phase-15-capstone
+    title: "Capstone: CabinSense AAOS Vertical Slice"
+    subtitle: End-to-end AAOS HAL -> VHAL -> CarService -> HMI slice on Cuttlefish
+    track: framework
+    hours: 20
+    xp: 2000
+    difficulty: Advanced
     spinePhase: "15"
     competencies:
       - id: p15.prove
-        title: Full-stack feature, tested, on a public fork
+        title: Full-stack AAOS feature, tested, on a public fork
         proves: [full-stack-feature, cts-vts-subset, public-fork, peer-review]
         artifact: "labs/tracks/track-a-framework-middleware"
-        testing: passing a defined CTS/VTS subset
-        masteredWhen: graded against the Phase 0 competency doc by a reviewer; fork makes it verifiable (plan section 21.3)
+        testing: passing VHAL dumpsys, inject-vhal-event, and CTS/VTS subset
+        masteredWhen: end-to-end CabinSense passes enforcing SELinux on aosp_cf_x86_64_auto
         tier: Architect

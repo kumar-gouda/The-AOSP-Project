@@ -338,7 +338,7 @@ aosp/
 KVM acceleration can be used
 crw-rw----+ 1 root kvm 10, 232 Jan 15 10:00 /dev/kvm
 user : user adm sudo dip plugdev kvm cvdnetwork render`,
-      tip: 'If groups $USER shows kvm, but launch_cvd still says Permission denied, run "newgrp kvm" in your current terminal to apply the group without logging out.',
+      tip: 'If groups $USER shows kvm, but cvd create still says Permission denied, run "newgrp kvm" in your current terminal to apply the group without logging out.',
     },
     {
       name: 'repo Multi-Tree Health Check',
@@ -381,7 +381,7 @@ Filesystem     Type   Size  Used Avail Use% Mounted on
   traps={[
     {
       name: 'The Missing Group Logout Trap (/dev/kvm)',
-      symptom: 'launch_cvd crashes immediately with: "crosvm: failed to open /dev/kvm: Permission denied (os error 13)".',
+      symptom: 'cvd create crashes immediately with: "crosvm: failed to open /dev/kvm: Permission denied (os error 13)".',
       cause: 'You ran "sudo usermod -aG kvm $USER", but in Linux, group membership updates do NOT take effect in existing terminal sessions or desktop logins until you log out or spawn a new session.',
       fix: 'Run "newgrp kvm" in your terminal, or log out completely and log back into your Ubuntu desktop.',
     },
@@ -407,7 +407,7 @@ Filesystem     Type   Size  Used Avail Use% Mounted on
 <BreakIt
   items={[
     'Symptom: repo init fails with "fatal: cannot make .repo directory". Cause: Running repo init inside an existing Git repository or without write permissions. Fix: Navigate to an empty dedicated directory (e.g. ~/aosp) before initializing.',
-    'Symptom: launch_cvd fails with "crosvm: failed to open /dev/kvm: Permission denied". Cause: Your user account was not added to the kvm group or you forgot to reboot. Fix: Run sudo usermod -aG kvm $USER and reboot.',
+    'Symptom: cvd create fails with "crosvm: failed to open /dev/kvm: Permission denied". Cause: Your user account was not added to the kvm group or you forgot to reboot. Fix: Run sudo usermod -aG kvm $USER and reboot.',
     'Symptom: Build fails with "Killed" or Out-Of-Memory errors after several hours. Cause: Insufficient combined RAM and swap space during heavy linking phases. Fix: Configure at least 32 GB of swap space (sudo fallocate -l 32G /swapfile) or lower build parallelism using m -j4.',
   ]}
 />
@@ -454,7 +454,7 @@ groups
       fix: 'Create a dedicated directory (e.g. mkdir ~/aosp && cd ~/aosp) before invoking repo init.',
     },
     {
-      symptom: 'launch_cvd fails: /dev/kvm permission denied',
+      symptom: 'cvd create fails: /dev/kvm permission denied',
       cause: 'Current user is not in the kvm and render groups.',
       fix: 'Run sudo usermod -aG kvm,cvdnetwork,render $USER and log out then back in.',
     },

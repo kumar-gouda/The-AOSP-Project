@@ -18,27 +18,29 @@
 
 **AOSP Mastery** is a zero-dependency, local-first learning platform and curriculum designed for software engineers who know standard high-level programming (Java, Kotlin, Python, basic C++) but have zero background in Linux systems programming, the Linux kernel, or Android platform internals.
 
-Instead of presenting an intimidating reference manual, the curriculum follows a single, continuous **Project Spine**: you build, debug, and ship **one cohesive hardware feature** as a complete vertical slice through every layer of the operating system:
+Instead of forcing every engineer through one linear 18-phase manual, the platform uses a **Hub-and-Spoke** architecture (**Core → Branch by Track**) unified around one living AAOS subsystem—**`CabinSense` (Cabin Telemetry & Driver Alert System)**:
 
-```
+```text
   +-------------------------------------------------------------------------+
-  | 1. App Layer: Java/Kotlin Client via Context.getSystemService()        |
+  | Track B HMI: CabinSenseActivity + RRO + Scalable UI (aosp_cf_x86_64_auto)
   +------------------------------------+------------------------------------+
-                                       |
+                                       | CarPropertyManager (0x21400101)
   +------------------------------------v------------------------------------+
-  | 2. Framework Layer: SystemService in system_server (UID 1000)          |
+  | Track A Framework: CabinSenseService (direct Java AIDL stub)            |
+  |   └─ JNI (libcabinsense_jni) wraps native C++17 CabinSenseEngine ONLY   |
   +------------------------------------+------------------------------------+
-                                       |
+                                       | @VintfStability AIDL / VHAL
   +------------------------------------v------------------------------------+
-  | 3. Hardware Layer: Stable AIDL HAL with @VintfStability (/vendor)      |
+  | Track A Native: ICabinSense HAL (linkToDeath, dump) + FakeVehicleHardware
   +------------------------------------+------------------------------------+
-                                       |
+                                       | Treble SELinux
   +------------------------------------v------------------------------------+
-  | 4. Security Layer: SELinux Policy (.te, file_contexts, AVB 2.0)         |
+  | Core c06 Security: coredomain vs. vendor HAL (service_contexts, no      |
+  |                    vendor_service_contexts)                             |
   +------------------------------------+------------------------------------+
-                                       |
+                                       | Optional Track C
   +------------------------------------v------------------------------------+
-  | 5. Kernel Layer: Loadable Kernel Module (.ko) & Device Tree (.dts)      |
+  | Track C BSP/Kernel: GKI/KMI, kmod, platform driver (void remove()), GBL |
   +-------------------------------------------------------------------------+
 ```
 
@@ -155,7 +157,7 @@ STRICT_LINKS=1 npm run build
 ## 🧩 Interactive Platform Features
 
 - **💡 Dual-Mode Glossary (Technical vs. Plain English):** In the [Glossary](https://kumar-gouda.github.io/The-AOSP-Project/docs/glossary), toggle between `[📖 Technical View]` and `[💡 Plain English & Analogies]` across 60+ core terms, or switch into **3D flipping flashcard mode** with active recall self-assessment and keyboard shortcuts (`Space` to flip, `Arrow` keys to navigate).
-- **🖥️ In-Browser ADB Terminal Sandbox:** Visit the [Terminal Sandbox](https://kumar-gouda.github.io/The-AOSP-Project/terminal) to practice running real `adb` and `fastboot` commands against a simulated Android 15 / Linux 6.1 GKI device (querying `getprop`, testing `service list`, inspecting `lshal`, toggling SELinux modes, and reading kernel module nodes).
+- **🖥️ In-Browser ADB Terminal Sandbox:** Visit the [Terminal Sandbox](https://kumar-gouda.github.io/The-AOSP-Project/terminal) to practice running real `adb` and `fastboot` commands against a simulated Android 17 / ACK 6.18 GKI device (querying `getprop`, testing `service list`, inspecting `lshal`, toggling SELinux modes, and reading kernel module nodes).
 - **⚠️ Developer & Tester Struggle Zones (`<DevGotcha>`):** Every phase documents the exact traps, silent failures, build errors, and gotchas where developers and testers lose days—complete with symptoms, root causes, and verbatim fixes.
 - **🔬 Trial & Error Failure Labs (`<TrialErrorLab>`):** Guided hands-on failure drills where learners intentionally break code, observe verbatim system crashes (ASan aborts, SIGBUS, SELinux AVC denials, Binder buffer overflows, kernel panics), diagnose root causes, and apply verified fixes.
 - **🧰 AOSP & Kernel Debugging Toolkits (`<DebugToolkit>`):** Interactive CLI diagnostic cheat sheets embedded in every phase covering `strace`, `readelf`, `gdbclient.py`, `Perfetto` SQL, `ndk-stack`, `pstore`, `dynamic_debug`, `lshal`, `dumpsys`, and `atest`.

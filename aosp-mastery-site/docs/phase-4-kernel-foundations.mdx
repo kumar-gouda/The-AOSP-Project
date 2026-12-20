@@ -199,7 +199,7 @@ Notice what Kleaf built:
 You can boot your freshly compiled kernel directly on Cuttlefish by passing the `--kernel_path` flag:
 
 ```bash
-launch_cvd --kernel_path=$HOME/ack/bazel-bin/common/kernel_aarch64_dist/Image --daemon
+cvd create --kernel_path=$HOME/ack/bazel-bin/common/kernel_aarch64_dist/Image --daemon
 ```
 
 Verify that Cuttlefish is running your self-built kernel:
@@ -401,7 +401,7 @@ CONFIG_VIRTIO_PCI=y`,
 <BreakIt
   items={[
     'Symptom: insmod fails with "Unknown symbol in module". Cause: The driver uses a kernel symbol not exported in the KMI whitelist (kmi_symbol_list). Fix: Submit a KMI symbol addition request or refactor the driver to use approved KMI functions.',
-    'Symptom: launch_cvd crashes on startup with kernel panic. Cause: Built GKI kernel configuration missing virtio drivers required by Cuttlefish. Fix: Ensure gki_defconfig includes CONFIG_VIRTIO and CONFIG_DRM_VIRTIO_GPU.',
+    'Symptom: cvd create crashes on startup with kernel panic. Cause: Built GKI kernel configuration missing virtio drivers required by Cuttlefish. Fix: Ensure gki_defconfig includes CONFIG_VIRTIO and CONFIG_DRM_VIRTIO_GPU.',
     'Symptom: Binder transaction fails with BR_DEAD_REPLY. Cause: Target server process crashed or terminated while processing the remote procedure call. Fix: Check logcat -b crash and tombstones for the server process.',
   ]}
 />
@@ -446,9 +446,9 @@ service.transferBuffer(memory);`}
       fix: 'Install required packages: sudo apt-get install -y python3 libssl-dev flex bison.',
     },
     {
-      symptom: 'launch_cvd: unrecognized flag --kernel_path',
+      symptom: 'cvd create: unrecognized flag --kernel_path',
       cause: 'Cuttlefish host tools out of date or syntax version difference.',
-      fix: 'Check cvd launch flags with launch_cvd --help or use --kernel_image_dir pointing to dist/.',
+      fix: 'Check unified cvd flags with cvd create --help or pass a JSON config file via --config_file.',
     },
     {
       symptom: 'insmod: ERROR: could not insert module: Invalid module format',

@@ -14,25 +14,38 @@ import styles from './styles.module.css';
  *   { "version": 1, "xp": number, "completed": { "<unitId>": true } }
  */
 
-const STORAGE_KEY = 'aosp-mastery:progress:v1';
+const STORAGE_KEY = 'aosp-mastery:progress:v2';
+const LEGACY_STORAGE_KEY_V1 = 'aosp-mastery:progress:v1';
 
-const EMPTY_STATE = {version: 1, xp: 0, completed: {}};
+const EMPTY_STATE = {version: 2, xp: 0, completed: {}};
+
+function normalizeState(parsed) {
+  if (!parsed || typeof parsed !== 'object') return EMPTY_STATE;
+  return {
+    version: 2,
+    xp: typeof parsed.xp === 'number' ? parsed.xp : 0,
+    completed:
+      parsed.completed && typeof parsed.completed === 'object'
+        ? parsed.completed
+        : {},
+  };
+}
 
 function readState() {
   if (typeof window === 'undefined') return EMPTY_STATE;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return EMPTY_STATE;
-    const parsed = JSON.parse(raw);
-    // Defensive: never trust stored shape.
-    return {
-      version: 1,
-      xp: typeof parsed.xp === 'number' ? parsed.xp : 0,
-      completed:
-        parsed.completed && typeof parsed.completed === 'object'
-          ? parsed.completed
-          : {},
-    };
+    if (raw) {
+      return normalizeState(JSON.parse(raw));
+    }
+    // One-time non-destructive migration from v1 storage key.
+    const legacyRaw = window.localStorage.getItem(LEGACY_STORAGE_KEY_V1);
+    if (legacyRaw) {
+      const migrated = normalizeState(JSON.parse(legacyRaw));
+      writeState(migrated);
+      return migrated;
+    }
+    return EMPTY_STATE;
   } catch {
     return EMPTY_STATE;
   }
@@ -89,14 +102,7 @@ export function useProgress() {
       if (!parsed || typeof parsed !== 'object') {
         throw new Error('Not a progress object.');
       }
-      const next = {
-        version: 1,
-        xp: typeof parsed.xp === 'number' ? parsed.xp : 0,
-        completed:
-          parsed.completed && typeof parsed.completed === 'object'
-            ? parsed.completed
-            : {},
-      };
+      const next = normalizeState(parsed);
       persist(next);
       return next;
     },

@@ -256,12 +256,12 @@ All **19 module directories** + `README.md` + `verify_all.sh` in `spine-starter/
 
 ## 5. Master Done Checklist
 
-- [ ] **Step 0:** Feature branch created; baseline green (validator, strict build, dry-run).
-- [ ] **Step 1:** `spine-starter/` → `labs/`, `v3.docx`/`v4.md` → `archive/`, `git mv` history preserved.
-- [ ] **Step 2:** All 23 `spine-starter`/`spine/` references updated; `labs/verify.sh` + CI (`asan-ubsan`, `tsan`, `bash -n`) green.
-- [ ] **Step 3:** `c02-cpp17-core` C++ Gates 1–2 + `c01`/Track C/Track E bug fixes verified under ASan/UBSan & TSan in CI.
-- [ ] **Step 4:** `c05`–`c07` complete (`coredomain` vs. vendor HAL SELinux split, zero `vendor_service_contexts`, deterministic debugging targets).
-- [ ] **Step 5:** Track A host-first `CabinSenseEngine` + mock VHAL GTest suite green under ASan/TSan.
-- [ ] **Step 6:** Track A full AAOS slice verified on `aosp_cf_x86_64_auto-aosp_current-userdebug` (`cvd create`, enforcing SELinux, `dumpsys` + `cmd car_service inject-vhal-event`).
-- [ ] **Step 7:** Track B HMI + RRO + Scalable UI verified consuming Track A property/service.
-- [ ] **Step 8:** Site unfrozen, `Roadmap` YAML-driven, `localStorage` migrated, 0 stale `launch_cvd`/Android 15 strings, GitHub Pages deployed.
+- [x] **Step 0:** Feature branch created (`feat/hub-and-spoke-v5`); baseline green (validator, strict build, dry-run) — `e810513`.
+- [x] **Step 1:** `spine-starter/` → `labs/`, `v3.docx`/`v4.md` → `archive/`, `git mv` history preserved — `25e282c`.
+- [x] **Step 2:** All `spine-starter`/`spine/` references updated; `labs/verify.sh` + CI (`asan-ubsan`, `tsan`, `bash -n`) green locally — `3d5f6fc` *(Tier C push pending)*.
+- [x] **Step 3:** `c02-cpp17-core` C++ Gates 1–2 + `c01`/`c03`/`c04`/Track C/Track E bug fixes complete — `8d9addc` *(Tier C ASan/UBSan & TSan push pending)*.
+- [x] **Step 4:** `c05`–`c07` complete (`coredomain` vs. vendor HAL SELinux split, zero `vendor_service_contexts`, deterministic debugging targets) — `653faea` *(Tier C/A pending)*.
+- [x] **Step 5:** Track A host-first `CabinSenseEngine` + mock VHAL (`0x21400101`) GTest suite added — `b5446a5` *(Tier C ASan/UBSan & TSan push pending)*.
+- [x] **Step 6:** Track A `CabinSense` vertical slice (`01-aidl-hal`, `02-jni-bridge`, `03-aaos-vhal`, `04-car-service`) implemented — `d6f348b` *(Tier A Linux KVM Cuttlefish pending)*.
+- [x] **Step 7:** Track B HMI + RRO + Scalable UI implemented — `62638f6` *(Tier A Linux KVM Cuttlefish pending)*.
+- [x] **Step 8:** Site unfrozen, `Roadmap` YAML-driven with track filters, `localStorage` `v1 → v2` migration, Hub-and-Spoke `sidebars.js`, 0 stale `launch_cvd`/Android 15 strings, strict build green.

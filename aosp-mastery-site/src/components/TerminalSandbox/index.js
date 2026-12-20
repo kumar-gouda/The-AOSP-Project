@@ -8,8 +8,8 @@ import styles from './styles.module.css';
  */
 
 const DEFAULT_PROPERTIES = {
-  'ro.build.version.release': '15',
-  'ro.build.version.sdk': '35',
+  'ro.build.version.release': '17',
+  'ro.build.version.sdk': '37',
   'ro.product.model': 'Cuttlefish x86_64 phone',
   'ro.product.manufacturer': 'Google',
   'ro.product.device': 'vsoc_x86_64',
@@ -28,7 +28,7 @@ const INITIAL_HISTORY = [
     text: [
       '=========================================================================',
       '  AOSP Mastery: In-Browser Mock ADB & Fastboot Sandbox',
-      '  Connected Target: cuttlefish-cvd-01 (Android 15 / Linux 6.1 GKI)',
+      '  Connected Target: cuttlefish-cvd-01 (Android 17 / ACK 6.18 GKI)',
       '  Type "help" to see available commands, or click quick buttons below.',
       '=========================================================================',
     ],
@@ -202,7 +202,7 @@ export default function TerminalSandbox() {
             ];
           } else if (targetPath === '/proc/version') {
             outputLines = [
-              'Linux version 6.1.75-android15-gki-g9a38f (toolchain Clang 18.0.1) #1 SMP PREEMPT Wed Feb 14 01:23:45 UTC 2026',
+              'Linux version 6.18.0-android17-gki (toolchain Clang) #1 SMP PREEMPT UTC 2026',
             ];
           } else if (targetPath === '/proc/cmdline') {
             outputLines = [
