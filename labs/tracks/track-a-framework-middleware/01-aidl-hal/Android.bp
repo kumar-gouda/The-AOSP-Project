@@ -3,10 +3,14 @@ package {
 }
 
 aidl_interface {
-    name: "android.hardware.custom",
+    name: "android.hardware.cabinsense",
     vendor_available: true,
-    srcs: ["aidl/android/hardware/custom/*.aidl"],
+    srcs: ["aidl/android/hardware/cabinsense/*.aidl"],
     stability: "vintf",
+    // Keep unstable during initial dev; before shipping vendor images, run:
+    //   m android.hardware.cabinsense-freeze-api
+    // and switch shared_libs below to "android.hardware.cabinsense-V1-ndk".
+    frozen: false,
     backend: {
         cpp: {
             enabled: false,
@@ -18,28 +22,27 @@ aidl_interface {
             enabled: true,
         },
     },
-    versions_with_info: [
-        {
-            version: "1",
-            imports: [],
-        },
-    ],
 }
 
 cc_binary {
-    name: "android.hardware.custom-service",
+    name: "android.hardware.cabinsense-service",
     relative_install_path: "hw",
-    init_rc: ["android.hardware.custom-service.rc"],
-    vintf_fragments: ["android.hardware.custom-service.xml"],
+    init_rc: ["android.hardware.cabinsense-service.rc"],
+    vintf_fragments: ["android.hardware.cabinsense-service.xml"],
     vendor: true,
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
     srcs: [
-        "src/CustomDevice.cpp",
+        "src/CabinSense.cpp",
         "src/main.cpp",
     ],
     shared_libs: [
         "libbase",
         "liblog",
         "libbinder_ndk",
-        "android.hardware.custom-V1-ndk",
+        "android.hardware.cabinsense-V1-ndk",
     ],
 }
