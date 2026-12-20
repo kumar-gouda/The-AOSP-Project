@@ -17,6 +17,21 @@ cc_binary {
 }
 
 cc_binary {
+    name: "binder_parcel_demo",
+    srcs: ["binder_parcel_demo.cpp"],
+    cflags: [
+        "-Wall",
+        "-Werror",
+        "-Wextra",
+    ],
+    shared_libs: [
+        "libbase",
+        "liblog",
+        "libbinder_ndk",
+    ],
+}
+
+cc_binary {
     name: "shm_consumer",
     srcs: ["shm_consumer.c"],
     cflags: [

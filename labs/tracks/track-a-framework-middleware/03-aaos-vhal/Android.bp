@@ -1,0 +1,11 @@
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+prebuilt_etc {
+    name: "cabinsense_vhal_config",
+    src: "vhalconfig/CabinSenseProperties.json",
+    filename_from_src: true,
+    sub_dir: "automotive/vhalconfig",
+    vendor: true,
+}
