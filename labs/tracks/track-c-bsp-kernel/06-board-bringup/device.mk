@@ -1,8 +1,8 @@
-# Pixel Bring-Up Device Makefile starter
-PRODUCT_NAME := aosp_pixel_custom
-PRODUCT_DEVICE := custom_pixel
+# Generic ARM64 / QTI-style SoC Bring-Up Device Makefile template (illustrative only)
+PRODUCT_NAME := aosp_generic_soc_custom
+PRODUCT_DEVICE := custom_generic_soc
 PRODUCT_BRAND := Android
-PRODUCT_MODEL := AOSP Pixel Custom Device
+PRODUCT_MODEL := AOSP Custom Reference Device
 PRODUCT_MANUFACTURER := CustomOEM
 
 # Inherit from core AOSP device configurations
@@ -14,4 +14,4 @@ PRODUCT_PACKAGES += \
     android.hardware.custom-service
 
 # Device overlays
-DEVICE_PACKAGE_OVERLAYS += device/custom/pixel/overlay
+DEVICE_PACKAGE_OVERLAYS += device/custom/generic_soc/overlay

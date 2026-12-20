@@ -71,16 +71,12 @@ jobs:
         run: bash labs/verify.sh --scope all
 
   cpp-sanitizers:
-    name: C++ GTest (${{ matrix.sanitizer }})
+    name: C++ GTest (${{ matrix.preset }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - sanitizer: asan-ubsan
-            flags: -fsanitize=address,undefined -fno-omit-frame-pointer -g
-          - sanitizer: tsan
-            flags: -fsanitize=thread -fno-omit-frame-pointer -g
+        preset: [asan-ubsan, tsan]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -88,11 +84,9 @@ jobs:
       - name: Install C++ build tools
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends g++ cmake ninja-build
 
-      - name: Configure, build, and test c02-cpp17-core (${{ matrix.sanitizer }})
+      - name: Configure, build, and test c02-cpp17-core (${{ matrix.preset }})
+        working-directory: labs/core/c02-cpp17-core
         run: |
-          cmake -S labs/core/c02-cpp17-core -B "build-${{ matrix.sanitizer }}" -G Ninja \
-            -DCMAKE_BUILD_TYPE=Debug \
-            -DCMAKE_CXX_FLAGS="${{ matrix.flags }}" \
-            -DCMAKE_EXE_LINKER_FLAGS="${{ matrix.flags }}"
-          cmake --build "build-${{ matrix.sanitizer }}"
-          ctest --test-dir "build-${{ matrix.sanitizer }}" --output-on-failure
+          cmake --preset "${{ matrix.preset }}"
+          cmake --build --preset "${{ matrix.preset }}"
+          ctest --preset "${{ matrix.preset }}"

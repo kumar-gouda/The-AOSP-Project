@@ -68,9 +68,9 @@ static int sensor_probe(struct platform_device *pdev) {
     return 0;
 }
 
-static int sensor_remove(struct platform_device *pdev) {
+/* Linux 6.11+ (including ACK android17-6.18) requires void return type for .remove */
+static void sensor_remove(struct platform_device *pdev) {
     pr_info("sensor_driver: Removing platform device: %s\n", pdev->name);
-    return 0;
 }
 
 static const struct of_device_id sensor_of_match[] = {

@@ -14,7 +14,6 @@ cc_binary {
     shared_libs: [
         "liblog",
     ],
-    vendor_available: true,
 }
 
 cc_binary {
@@ -29,5 +28,4 @@ cc_binary {
     shared_libs: [
         "liblog",
     ],
-    vendor_available: true,
 }

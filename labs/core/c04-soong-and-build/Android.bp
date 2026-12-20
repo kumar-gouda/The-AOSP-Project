@@ -23,5 +23,4 @@ cc_binary {
         "libbase",
         "liblog",
     ],
-    vendor_available: true,
 }
