@@ -19,7 +19,7 @@ const DEFAULT_PROPERTIES = {
   'init.svc.my_daemon': 'running',
   'init.svc.servicemanager': 'running',
   'init.svc.surfaceflinger': 'running',
-  'vendor.custom.power_mode': '1',
+  'vendor.cabinsense.enabled': '1',
 };
 
 const INITIAL_HISTORY = [

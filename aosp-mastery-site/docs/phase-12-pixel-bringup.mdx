@@ -458,6 +458,8 @@ The bar: a **self-built AOSP image booting on physical hardware with a reflashed
 
 **Spine artifact:** Commit your bring-up notes, board configuration analysis, and proof-of-boot photo or log excerpt under `labs/tracks/track-c-bsp-kernel/06-board-bringup`.
 
+> **Template note:** The starter `BoardConfig.mk` and `device.mk` in `labs/tracks/track-c-bsp-kernel/06-board-bringup/` are illustrative generic ARM64/QTI-style templates (`ttyMSM0`, `androidboot.hardware=qcom`). Replace those values with your actual target SoC configuration (e.g., Pixel Tensor `gs*` / `ttySAC*`) when bringing up physical hardware.
+
 <Reward xp={500} badge="Pixel Bring-Up Master" />
 
 <CompleteButton unitId="phase-12-pixel-bringup" xp={500} label="Mark Phase 12 complete (+500 XP)" />
