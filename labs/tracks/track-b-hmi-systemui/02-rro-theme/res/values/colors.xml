@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="cabinsense_bg">#0D1B2A</color>
+    <color name="cabinsense_accent">#FF9F1C</color>
+    <color name="cabinsense_text">#F8F9FA</color>
+</resources>
