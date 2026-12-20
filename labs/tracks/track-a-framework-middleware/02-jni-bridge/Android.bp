@@ -1,0 +1,25 @@
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+cc_library_shared {
+    name: "libcabinsense_jni",
+    srcs: ["src/cabinsense_jni.cpp"],
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+    shared_libs: [
+        "libbase",
+        "liblog",
+        "libnativehelper",
+    ],
+    header_libs: [
+        "jni_headers",
+    ],
+    local_include_dirs: [
+        "../../../core/c02-cpp17-core/include",
+        "../host-core/include",
+    ],
+}

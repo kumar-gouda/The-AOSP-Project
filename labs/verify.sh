@@ -1,0 +1,300 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# verify.sh - Automated Verification Suite for labs/ (Hub-and-Spoke)
+# ==============================================================================
+# Usage:
+#   bash labs/verify.sh                              # Verify all scopes
+#   bash labs/verify.sh --dry-run                    # File integrity + bash -n only
+#   bash labs/verify.sh --scope core                 # Verify one scope
+#   bash labs/verify.sh --scope track-a --dry-run    # Dry-run one scope
+#   bash labs/verify.sh --module c02-cpp17-core      # Filter by path substring
+#
+# Scopes: core | track-a | track-b | track-c | track-d | track-e | electives | all
+# ==============================================================================
+
+set -u
+
+GREEN='\033[0;32m'
+RED='\033[0;31m'
+YELLOW='\033[1;33m'
+BLUE='\033[0;34m'
+NC='\033[0m'
+
+SCOPE="all"
+MODULE_FILTER=""
+DRY_RUN=0
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --dry-run)
+      DRY_RUN=1
+      shift
+      ;;
+    --scope)
+      if [[ $# -lt 2 ]]; then
+        echo "Missing value for --scope"
+        exit 1
+      fi
+      SCOPE="$2"
+      shift 2
+      ;;
+    --module|--phase)
+      if [[ $# -lt 2 ]]; then
+        echo "Missing value for $1"
+        exit 1
+      fi
+      MODULE_FILTER="$2"
+      shift 2
+      ;;
+    -h|--help)
+      echo "Usage: $0 [--dry-run] [--scope core|track-a|track-b|track-c|track-d|track-e|electives|all] [--module <substr>]"
+      exit 0
+      ;;
+    *)
+      echo "Unknown option: $1"
+      exit 1
+      ;;
+  esac
+done
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+TOTAL=0
+PASSED=0
+FAILED=0
+
+log_pass() {
+  echo -e "  [${GREEN}PASS${NC}] $1"
+  PASSED=$((PASSED + 1))
+  TOTAL=$((TOTAL + 1))
+}
+
+log_fail() {
+  echo -e "  [${RED}FAIL${NC}] $1: $2"
+  FAILED=$((FAILED + 1))
+  TOTAL=$((TOTAL + 1))
+}
+
+log_info() {
+  echo -e "${BLUE}==>${NC} $1"
+}
+
+check_file_exists() {
+  local file="$1"
+  if [[ -f "$SCRIPT_DIR/$file" ]]; then
+    log_pass "File exists: $file"
+  else
+    log_fail "Missing file" "$file"
+  fi
+}
+
+scope_matches() {
+  local path="$1"
+  if [[ "$SCOPE" == "all" ]]; then
+    return 0
+  fi
+  case "$SCOPE" in
+    core)      [[ "$path" == core/* ]] ;;
+    track-a)   [[ "$path" == tracks/track-a-framework-middleware/* ]] ;;
+    track-b)   [[ "$path" == tracks/track-b-hmi-systemui/* ]] ;;
+    track-c)   [[ "$path" == tracks/track-c-bsp-kernel/* ]] ;;
+    track-d)   [[ "$path" == tracks/track-d-multimedia-audio/* ]] ;;
+    track-e)   [[ "$path" == tracks/track-e-build-hardening/* ]] ;;
+    electives) [[ "$path" == electives/* ]] ;;
+    *)
+      echo "Unknown scope: $SCOPE"
+      exit 1
+      ;;
+  esac
+}
+
+echo "=============================================================================="
+echo " The-AOSP-Project - Hub-and-Spoke Workspace Verification (scope: $SCOPE)"
+echo "=============================================================================="
+
+# 1. Structural Verification
+log_info "Step 1: Checking directory structure and critical files..."
+
+MODULES=(
+  "README.md"
+  "core/README.md"
+  "core/c01-env-and-cuttlefish/verify_env.sh"
+  "core/c02-cpp17-core/CMakeLists.txt"
+  "core/c02-cpp17-core/CMakePresets.json"
+  "core/c02-cpp17-core/include/ring_buffer.hpp"
+  "core/c02-cpp17-core/include/listener_registry.hpp"
+  "core/c02-cpp17-core/tests/test_ring_buffer.cpp"
+  "core/c02-cpp17-core/tests/test_listener_registry.cpp"
+  "core/c03-ipc-and-binder/Android.bp"
+  "core/c03-ipc-and-binder/shm_producer.c"
+  "core/c03-ipc-and-binder/shm_consumer.c"
+  "core/c04-soong-and-build/Android.bp"
+  "core/c04-soong-and-build/src/main.cpp"
+  "core/c05-init-native-daemon/README.md"
+  "core/c05-init-native-daemon/Android.bp"
+  "core/c05-init-native-daemon/my_daemon.rc"
+  "core/c05-init-native-daemon/src/main.cpp"
+  "core/c05-init-native-daemon/binder_daemon/main.cpp"
+  "core/c06-selinux-essentials/README.md"
+  "core/c06-selinux-essentials/coredomain_daemon/my_daemon.te"
+  "core/c06-selinux-essentials/coredomain_daemon/file_contexts"
+  "core/c06-selinux-essentials/vendor_hal/hal_cabinsense_default.te"
+  "core/c06-selinux-essentials/vendor_hal/service_contexts"
+  "core/c06-selinux-essentials/vendor_hal/file_contexts"
+  "core/c07-native-debugging/README.md"
+  "core/c07-native-debugging/CMakeLists.txt"
+  "core/c07-native-debugging/CMakePresets.json"
+  "core/c07-native-debugging/Makefile"
+  "core/c07-native-debugging/src/uaf_target.cpp"
+  "core/c07-native-debugging/src/uaf_fixed.cpp"
+  "core/c07-native-debugging/src/deadlock_target.cpp"
+  "core/c07-native-debugging/src/deadlock_fixed.cpp"
+  "core/c07-native-debugging/src/dangling_callback_target.cpp"
+  "core/c07-native-debugging/src/dangling_callback_fixed.cpp"
+  "tracks/track-a-framework-middleware/README.md"
+  "tracks/track-a-framework-middleware/host-core/README.md"
+  "tracks/track-a-framework-middleware/host-core/CMakeLists.txt"
+  "tracks/track-a-framework-middleware/host-core/CMakePresets.json"
+  "tracks/track-a-framework-middleware/host-core/include/vhal_property_ids.hpp"
+  "tracks/track-a-framework-middleware/host-core/include/cabinsense_engine.hpp"
+  "tracks/track-a-framework-middleware/host-core/tests/test_cabinsense_engine.cpp"
+  "tracks/track-a-framework-middleware/01-aidl-hal/README.md"
+  "tracks/track-a-framework-middleware/01-aidl-hal/Android.bp"
+  "tracks/track-a-framework-middleware/01-aidl-hal/android.hardware.cabinsense-service.rc"
+  "tracks/track-a-framework-middleware/01-aidl-hal/android.hardware.cabinsense-service.xml"
+  "tracks/track-a-framework-middleware/01-aidl-hal/aidl/android/hardware/cabinsense/ICabinSense.aidl"
+  "tracks/track-a-framework-middleware/01-aidl-hal/aidl/android/hardware/cabinsense/ICabinSenseCallback.aidl"
+  "tracks/track-a-framework-middleware/01-aidl-hal/src/CabinSense.hpp"
+  "tracks/track-a-framework-middleware/01-aidl-hal/src/CabinSense.cpp"
+  "tracks/track-a-framework-middleware/01-aidl-hal/src/main.cpp"
+  "tracks/track-a-framework-middleware/02-jni-bridge/README.md"
+  "tracks/track-a-framework-middleware/02-jni-bridge/Android.bp"
+  "tracks/track-a-framework-middleware/02-jni-bridge/src/cabinsense_jni.cpp"
+  "tracks/track-a-framework-middleware/02-jni-bridge/java/com/android/server/cabinsense/CabinSenseNativeBridge.java"
+  "tracks/track-a-framework-middleware/03-aaos-vhal/README.md"
+  "tracks/track-a-framework-middleware/03-aaos-vhal/vhalconfig/CabinSenseProperties.json"
+  "tracks/track-a-framework-middleware/04-car-service/aidl/android/os/ICabinSenseManager.aidl"
+  "tracks/track-a-framework-middleware/04-car-service/java/com/android/server/cabinsense/CabinSenseService.java"
+  "tracks/track-b-hmi-systemui/README.md"
+  "tracks/track-b-hmi-systemui/01-hmi-app/Android.bp"
+  "tracks/track-b-hmi-systemui/01-hmi-app/AndroidManifest.xml"
+  "tracks/track-b-hmi-systemui/01-hmi-app/src/com/example/cabinsense/hmi/CabinSenseActivity.java"
+  "tracks/track-b-hmi-systemui/01-hmi-app/res/layout/activity_cabinsense.xml"
+  "tracks/track-b-hmi-systemui/01-hmi-app/res/values/strings.xml"
+  "tracks/track-b-hmi-systemui/01-hmi-app/res/values/colors.xml"
+  "tracks/track-b-hmi-systemui/02-rro-theme/Android.bp"
+  "tracks/track-b-hmi-systemui/02-rro-theme/AndroidManifest.xml"
+  "tracks/track-b-hmi-systemui/02-rro-theme/res/values/colors.xml"
+  "tracks/track-b-hmi-systemui/02-rro-theme/res/values/strings.xml"
+  "tracks/track-b-hmi-systemui/03-scalable-ui/README.md"
+  "tracks/track-c-bsp-kernel/01-abi-probe/Makefile"
+  "tracks/track-c-bsp-kernel/01-abi-probe/abi_probe.c"
+  "tracks/track-c-bsp-kernel/02-gki/verify_gki.sh"
+  "tracks/track-c-bsp-kernel/02-gki/gki_abi_checker.py"
+  "tracks/track-c-bsp-kernel/03-kmod/Makefile"
+  "tracks/track-c-bsp-kernel/03-kmod/hello_kmod.c"
+  "tracks/track-c-bsp-kernel/04-driver/Makefile"
+  "tracks/track-c-bsp-kernel/04-driver/gpio_sensor_driver.c"
+  "tracks/track-c-bsp-kernel/05-image-analysis/unpack_images.sh"
+  "tracks/track-c-bsp-kernel/06-board-bringup/device.mk"
+  "tracks/track-c-bsp-kernel/06-board-bringup/BoardConfig.mk"
+  "tracks/track-d-multimedia-audio/README.md"
+  "tracks/track-e-build-hardening/01-hardening/Android.bp"
+  "tracks/track-e-build-hardening/02-patch-series/commit-template.txt"
+  "tracks/track-e-build-hardening/02-patch-series/setup-git-hooks.sh"
+  "electives/rust-in-aosp/Android.bp"
+  "electives/rust-in-aosp/Cargo.toml"
+  "electives/sdv-core-multi-vm/README.md"
+)
+
+for m in "${MODULES[@]}"; do
+  if [[ "$m" == "README.md" && "$SCOPE" != "all" ]]; then
+    continue
+  fi
+  if [[ "$m" != "README.md" ]] && ! scope_matches "$m"; then
+    continue
+  fi
+  if [[ -n "$MODULE_FILTER" && "$m" != *"$MODULE_FILTER"* ]]; then
+    continue
+  fi
+  check_file_exists "$m"
+done
+
+# 2. Shell Syntax Check (bash -n) on all .sh scripts in scope
+log_info "Step 2: Checking bash syntax (bash -n)..."
+SH_SCRIPTS=(
+  "verify.sh"
+  "core/c01-env-and-cuttlefish/verify_env.sh"
+  "tracks/track-c-bsp-kernel/02-gki/verify_gki.sh"
+  "tracks/track-c-bsp-kernel/05-image-analysis/unpack_images.sh"
+  "tracks/track-e-build-hardening/02-patch-series/setup-git-hooks.sh"
+)
+
+for s in "${SH_SCRIPTS[@]}"; do
+  if [[ "$s" != "verify.sh" ]] && ! scope_matches "$s"; then
+    continue
+  fi
+  if [[ -n "$MODULE_FILTER" && "$s" != *"$MODULE_FILTER"* ]]; then
+    continue
+  fi
+  if [[ -f "$SCRIPT_DIR/$s" ]]; then
+    SYNTAX_ERR="$(bash -n "$SCRIPT_DIR/$s" 2>&1)"
+    if [[ $? -eq 0 ]]; then
+      log_pass "bash -n OK: $s"
+    else
+      log_fail "bash -n failed ($s)" "$SYNTAX_ERR"
+    fi
+  fi
+done
+
+# 3. Native Compilation & Python Syntax Checks (skipped in --dry-run)
+if [[ $DRY_RUN -eq 0 ]]; then
+  log_info "Step 3: Checking compilers and Python syntax..."
+
+  # C compiler check for Track C 01-abi-probe
+  if scope_matches "tracks/track-c-bsp-kernel/01-abi-probe/abi_probe.c" && \
+     [[ -z "$MODULE_FILTER" || "01-abi-probe" == *"$MODULE_FILTER"* ]]; then
+    if command -v gcc >/dev/null 2>&1 || command -v clang >/dev/null 2>&1; then
+      CC="$(command -v clang || command -v gcc)"
+      echo "  Found C compiler: $CC"
+      COMPILE_OUT="$(mktemp)"
+      if "$CC" -Wall -Wextra -Werror -std=gnu11 "$SCRIPT_DIR/tracks/track-c-bsp-kernel/01-abi-probe/abi_probe.c" -o "$COMPILE_OUT" 2>&1; then
+        log_pass "01-abi-probe compiled cleanly (-Wall -Wextra -Werror -std=gnu11)"
+      else
+        log_fail "01-abi-probe" "Compilation failed"
+      fi
+      rm -f "$COMPILE_OUT"
+    else
+      echo -e "  [${YELLOW}SKIP${NC}] No C compiler (gcc/clang) found. Skipping 01-abi-probe compile."
+    fi
+  fi
+
+  # Python syntax check for Track C 02-gki (skip broken WindowsApps python3 stub)
+  if scope_matches "tracks/track-c-bsp-kernel/02-gki/gki_abi_checker.py" && \
+     [[ -z "$MODULE_FILTER" || "02-gki" == *"$MODULE_FILTER"* ]]; then
+    PY=""
+    for candidate in python3 python; do
+      if command -v "$candidate" >/dev/null 2>&1 && "$candidate" --version >/dev/null 2>&1; then
+        PY="$candidate"
+        break
+      fi
+    done
+    if [[ -n "$PY" ]]; then
+      if "$PY" -B -c "import ast, sys; ast.parse(open(sys.argv[1], encoding='utf-8').read())" "$SCRIPT_DIR/tracks/track-c-bsp-kernel/02-gki/gki_abi_checker.py" 2>/dev/null; then
+        log_pass "02-gki Python syntax valid ($PY)"
+      else
+        log_fail "02-gki" "Python syntax error"
+      fi
+    else
+      echo -e "  [${YELLOW}SKIP${NC}] No working Python interpreter found. Skipping 02-gki syntax check."
+    fi
+  fi
+fi
+
+echo "=============================================================================="
+echo -e " Summary: Passed: ${GREEN}$PASSED${NC}, Failed: ${RED}$FAILED${NC}, Total checks: $TOTAL"
+echo "=============================================================================="
+
+if [[ $FAILED -gt 0 ]]; then
+  exit 1
+fi
+exit 0

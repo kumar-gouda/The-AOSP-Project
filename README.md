@@ -10,7 +10,7 @@
 > **A project-based curriculum, interactive learning platform, and hands-on companion workspace: from C++17 and systems fundamentals to production-grade AOSP, Linux kernel, and real-device bring-up.**
 
 🌐 **Live Platform:** [https://kumar-gouda.github.io/The-AOSP-Project/](https://kumar-gouda.github.io/The-AOSP-Project/)  
-💻 **Companion Workspace:** [`spine-starter/`](./spine-starter/)
+💻 **Companion Workspace:** [`labs/`](./labs/)
 
 ---
 
@@ -18,27 +18,29 @@
 
 **AOSP Mastery** is a zero-dependency, local-first learning platform and curriculum designed for software engineers who know standard high-level programming (Java, Kotlin, Python, basic C++) but have zero background in Linux systems programming, the Linux kernel, or Android platform internals.
 
-Instead of presenting an intimidating reference manual, the curriculum follows a single, continuous **Project Spine**: you build, debug, and ship **one cohesive hardware feature** as a complete vertical slice through every layer of the operating system:
+Instead of forcing every engineer through one linear 18-phase manual, the platform uses a **Hub-and-Spoke** architecture (**Core → Branch by Track**) unified around one living AAOS subsystem—**`CabinSense` (Cabin Telemetry & Driver Alert System)**:
 
-```
+```text
   +-------------------------------------------------------------------------+
-  | 1. App Layer: Java/Kotlin Client via Context.getSystemService()        |
+  | Track B HMI: CabinSenseActivity + RRO + Scalable UI (aosp_cf_x86_64_auto)
   +------------------------------------+------------------------------------+
-                                       |
+                                       | CarPropertyManager (0x21400101)
   +------------------------------------v------------------------------------+
-  | 2. Framework Layer: SystemService in system_server (UID 1000)          |
+  | Track A Framework: CabinSenseService (direct Java AIDL stub)            |
+  |   └─ JNI (libcabinsense_jni) wraps native C++17 CabinSenseEngine ONLY   |
   +------------------------------------+------------------------------------+
-                                       |
+                                       | @VintfStability AIDL / VHAL
   +------------------------------------v------------------------------------+
-  | 3. Hardware Layer: Stable AIDL HAL with @VintfStability (/vendor)      |
+  | Track A Native: ICabinSense HAL (linkToDeath, dump) + FakeVehicleHardware
   +------------------------------------+------------------------------------+
-                                       |
+                                       | Treble SELinux
   +------------------------------------v------------------------------------+
-  | 4. Security Layer: SELinux Policy (.te, file_contexts, AVB 2.0)         |
+  | Core c06 Security: coredomain vs. vendor HAL (service_contexts, no      |
+  |                    vendor_service_contexts)                             |
   +------------------------------------+------------------------------------+
-                                       |
+                                       | Optional Track C
   +------------------------------------v------------------------------------+
-  | 5. Kernel Layer: Loadable Kernel Module (.ko) & Device Tree (.dts)      |
+  | Track C BSP/Kernel: GKI/KMI, kmod, platform driver (void remove()), GBL |
   +-------------------------------------------------------------------------+
 ```
 
@@ -48,62 +50,58 @@ Instead of presenting an intimidating reference manual, the curriculum follows a
 
 | Phase | Title | Tier | Est. Time | Focus & Deliverable |
 | :---: | :--- | :---: | :---: | :--- |
-| **−1** | **[Foundation](docs/phase-minus-1-foundation.mdx)** | Builder | ~6 hrs | C++17 memory models, RAII, `std::move`, `sp<>`/`wp<>`, `container_of`, `ERR_PTR`, ELF anatomy |
-| **0** | **[Basecamp](docs/phase-0-basecamp.mdx)** | Recruit | ~3 hrs | Hardware self-checks (400GB disk, 64GB RAM), `repo`, Cuttlefish KVM setup, tree navigation |
-| **1** | **[Systems Foundations](docs/phase-1-systems.mdx)** | Builder | ~5 hrs | Virtual memory, page tables, `fork()` Copy-On-Write, `mmap`, ARM64 cross-compile, `strace` |
-| **2** | **[Build System](docs/phase-2-build-system.mdx)** | Builder | ~8 hrs | Soong (`Android.bp`), Kati (`Android.mk`), Ninja graphs, `lunch` targets, `userdebug` vs `user` |
-| **3** | **[Boot & Init](docs/phase-3-boot-init.mdx)** | Builder | ~4 hrs | 6-stage boot chain, `init` (PID 1), `init.rc` services/actions, `dmesg` vs `logcat`, system properties |
-| **4** | **[Kernel Foundations](docs/phase-4-kernel-foundations.mdx)** | Engineer | ~6 hrs | ACK, GKI, KMI frozen symbol list, Kleaf Bazel builds, Binder driver single-copy `mmap` buffer |
-| **5** | **[Native Runtime](docs/phase-5-native-runtime.mdx)** | Engineer | ~5 hrs | Bionic libc vs glibc, NDK native daemon, Zygote COW app fork, `dex2oat` AOT/JIT, Rust in AOSP |
-| **6** | **[HAL, Treble & Binder](docs/phase-6-hal-binder.mdx)** | Engineer | ~6 hrs | Treble partition split, AIDL HAL, Proxy (`Bp`) vs Stub (`Bn`), `libbinder_ndk`, VINTF, VTS tests |
-| **7** | **[Framework Layer](docs/phase-7-framework-layer.mdx)** | Engineer | ~5 hrs | `system_server` lifecycle, `SystemService`, `clearCallingIdentity()`, Manager pattern, `atest` |
-| **8** | **[Security Model](docs/phase-8-security-model.mdx)** | Engineer | ~5 hrs | DAC vs MAC, SELinux domains, resolving real AVC denials, compile-time `neverallow`, AVB 2.0 |
-| **9** | **[Debugging & Performance](docs/phase-9-debugging-performance.mdx)** | Engineer | ~4 hrs | Native crash `tombstones`, `ndk-stack` symbolication, Perfetto SQL trace querying, `ftrace` |
-| **10** | **[Kernel Mastery](docs/phase-10-kernel-mastery.mdx)** | Architect | ~6 hrs | Out-of-tree `.ko` modules, `/proc` vs `/sys` vs `/dev`, `seq_file`, decoding ARM64 Oops, KUnit |
-| **10.5** | **[Subsystems & Drivers](docs/phase-10-5-drivers.mdx)** | Architect | ~8 hrs | Linux Driver Model (Bus/Device/Driver), Device Tree (`.dts`), `probe()`, `fops`, `copy_to_user`, IIO |
-| **11** | **[Real Device Fundamentals](docs/phase-11-real-device.mdx)** | Architect | ~3 hrs | Cuttlefish vs Pixel, physical partitions vs `super.img`, `fastbootd`, A/B update state machine |
-| **12** | **[Pixel Bring-Up Workshop](docs/phase-12-pixel-bringup.mdx)** | Master | ~10 hrs | `BoardConfig.mk`, extracting vendor blobs, compiling hardware targets, flashing, brick prevention |
-| **13** | **[Production Readiness](docs/phase-13-production-readiness.mdx)** | Architect | ~6 hrs | Memory-safe Rust daemons, modular APEX containers, Gralloc/HWC graphics pipeline, Tradefed |
-| **14** | **[Contribution Workflow](docs/phase-14-contribution.mdx)** | Architect | ~3 hrs | Google Gerrit review workflow, `repo upload`, `Change-Id` hooks, AOSP commit standards |
-| **15** | **[Capstone Project](docs/phase-15-capstone.mdx)** | Architect | ~20 hrs | End-to-end full-stack vertical slice, defined CTS/VTS acceptance test subset, signed public fork |
+| **−1** | **[Foundation](aosp-mastery-site/docs/phase-minus-1-foundation.mdx)** | Builder | ~6 hrs | C++17 memory models, RAII, `std::move`, `sp<>`/`wp<>`, `container_of`, `ERR_PTR`, ELF anatomy |
+| **0** | **[Basecamp](aosp-mastery-site/docs/phase-0-basecamp.mdx)** | Recruit | ~3 hrs | Hardware self-checks (400GB disk, 64GB RAM), `repo`, Cuttlefish KVM setup, tree navigation |
+| **1** | **[Systems Foundations](aosp-mastery-site/docs/phase-1-systems.mdx)** | Builder | ~5 hrs | Virtual memory, page tables, `fork()` Copy-On-Write, `mmap`, ARM64 cross-compile, `strace` |
+| **2** | **[Build System](aosp-mastery-site/docs/phase-2-build-system.mdx)** | Builder | ~8 hrs | Soong (`Android.bp`), Kati (`Android.mk`), Ninja graphs, `lunch` targets, `userdebug` vs `user` |
+| **3** | **[Boot & Init](aosp-mastery-site/docs/phase-3-boot-init.mdx)** | Builder | ~4 hrs | 6-stage boot chain, `init` (PID 1), `init.rc` services/actions, `dmesg` vs `logcat`, system properties |
+| **4** | **[Kernel Foundations](aosp-mastery-site/docs/phase-4-kernel-foundations.mdx)** | Engineer | ~6 hrs | ACK, GKI, KMI frozen symbol list, Kleaf Bazel builds, Binder driver single-copy `mmap` buffer |
+| **5** | **[Native Runtime](aosp-mastery-site/docs/phase-5-native-runtime.mdx)** | Engineer | ~5 hrs | Bionic libc vs glibc, NDK native daemon, Zygote COW app fork, `dex2oat` AOT/JIT, Rust in AOSP |
+| **6** | **[HAL, Treble & Binder](aosp-mastery-site/docs/phase-6-hal-binder.mdx)** | Engineer | ~6 hrs | Treble partition split, AIDL HAL, Proxy (`Bp`) vs Stub (`Bn`), `libbinder_ndk`, VINTF, VTS tests |
+| **7** | **[Framework Layer](aosp-mastery-site/docs/phase-7-framework-layer.mdx)** | Engineer | ~5 hrs | `system_server` lifecycle, `SystemService`, `clearCallingIdentity()`, Manager pattern, `atest` |
+| **8** | **[Security Model](aosp-mastery-site/docs/phase-8-security-model.mdx)** | Engineer | ~5 hrs | DAC vs MAC, SELinux domains, resolving real AVC denials, compile-time `neverallow`, AVB 2.0 |
+| **9** | **[Debugging & Performance](aosp-mastery-site/docs/phase-9-debugging-performance.mdx)** | Engineer | ~4 hrs | Native crash `tombstones`, `ndk-stack` symbolication, Perfetto SQL trace querying, `ftrace` |
+| **10** | **[Kernel Mastery](aosp-mastery-site/docs/phase-10-kernel-mastery.mdx)** | Architect | ~6 hrs | Out-of-tree `.ko` modules, `/proc` vs `/sys` vs `/dev`, `seq_file`, decoding ARM64 Oops, KUnit |
+| **10.5** | **[Subsystems & Drivers](aosp-mastery-site/docs/phase-10-5-drivers.mdx)** | Architect | ~8 hrs | Linux Driver Model (Bus/Device/Driver), Device Tree (`.dts`), `probe()`, `fops`, `copy_to_user`, IIO |
+| **11** | **[Real Device Fundamentals](aosp-mastery-site/docs/phase-11-real-device.mdx)** | Architect | ~3 hrs | Cuttlefish vs Pixel, physical partitions vs `super.img`, `fastbootd`, A/B update state machine |
+| **12** | **[Pixel Bring-Up Workshop](aosp-mastery-site/docs/phase-12-pixel-bringup.mdx)** | Master | ~10 hrs | `BoardConfig.mk`, extracting vendor blobs, compiling hardware targets, flashing, brick prevention |
+| **13** | **[Production Readiness](aosp-mastery-site/docs/phase-13-production-readiness.mdx)** | Architect | ~6 hrs | Memory-safe Rust daemons, modular APEX containers, Gralloc/HWC graphics pipeline, Tradefed |
+| **14** | **[Contribution Workflow](aosp-mastery-site/docs/phase-14-contribution.mdx)** | Architect | ~3 hrs | Google Gerrit review workflow, `repo upload`, `Change-Id` hooks, AOSP commit standards |
+| **15** | **[Capstone Project](aosp-mastery-site/docs/phase-15-capstone.mdx)** | Architect | ~20 hrs | End-to-end full-stack vertical slice, defined CTS/VTS acceptance test subset, signed public fork |
 
 ---
 
-## 💻 Companion Workspace (`spine-starter/`)
+## 💻 Companion Workspace (`labs/`)
 
-Alongside the interactive curriculum site, this repository includes the complete engineering companion workspace in [`spine-starter/`](./spine-starter/):
+Alongside the interactive curriculum site, this repository includes the Hub-and-Spoke engineering companion workspace in [`labs/`](./labs/):
 
-```
-spine-starter/
-├── 00-cpp17-lib/          <-- C++17 Circular RingBuffer (RAII, Move Semantics, GTest)
-├── 00-abi-probe/          <-- Systems-C ABI Prober (container_of, alignment, endianness)
-├── 00-cli/                <-- Basecamp Environment Verification Gate script
-├── 01-ipc/                <-- POSIX Shared Memory Producer & Consumer
-├── 02-instrumentation/    <-- Soong Android.bp with ASan/UBSan sanitizers
-├── 03-init-service/       <-- Android init .rc daemon configuration & signal handler
-├── 04-gki/                <-- Generic Kernel Image ABI verification & KMI checker
-├── 05-ndk-daemon/         <-- Native C++ (libbinder_ndk) & Rust daemons
-├── 06-aidl-hal/           <-- AIDL HAL service (ICustomDevice.aidl, BnCustomDevice)
-├── 07-systemservice/      <-- System Server service & permission enforcement
-├── 08-selinux/            <-- SELinux policy rules (.te) & file_contexts labels
-├── 09-seeded-bug/         <-- Reproducible Use-After-Free diagnostics sandbox
-├── 10-kmod/               <-- Out-of-tree Linux kernel module (miscdevice, spinlocks)
-├── 10.5-driver/           <-- Platform device driver with Device Tree & sysfs
-├── 11-image-analysis/     <-- Android image partition unpacking (lpunpack, avbtool)
-├── 12-pixel/              <-- Pixel board configuration & device makefiles
-├── 13-hardening/          <-- Compile hardening: Clang CFI, Fortify, Stack Protector
-├── 14-patch-series/       <-- Gerrit Change-Id commit hook & commit message guidelines
-├── 15-full/               <-- Full Vertical Slice Architecture checklist
-└── verify_all.sh          <-- Automated test & verification suite
+```text
+labs/
+├── core/                                    <-- Mandatory Core (c01–c07)
+│   ├── c01-env-and-cuttlefish/              <-- Environment verification gate
+│   ├── c02-cpp17-core/                      <-- C++17 RingBuffer (RAII, Move Semantics, GTest)
+│   ├── c03-ipc-and-binder/                  <-- POSIX Shared Memory Producer & Consumer
+│   ├── c04-soong-and-build/                 <-- Soong Android.bp with ASan/UBSan sanitizers
+│   ├── c05-init-native-daemon/              <-- Android init .rc + native C++ Binder daemon
+│   ├── c06-selinux-essentials/              <-- SELinux policy rules (.te) & file_contexts labels
+│   └── c07-native-debugging/                <-- Reproducible Use-After-Free diagnostics sandbox
+├── tracks/                                  <-- Specializations (pick one after Core)
+│   ├── track-a-framework-middleware/        <-- CabinSense: AIDL HAL + JNI lib + VHAL + CarService
+│   ├── track-b-hmi-systemui/                <-- AAOS HMI + RRO + Scalable UI
+│   ├── track-c-bsp-kernel/                  <-- ABI probe, GKI/KMI, kmod, driver, image analysis, board bring-up
+│   ├── track-d-multimedia-audio/            <-- Planned: AudioFlinger, CarAudioService, Mock EVS
+│   └── track-e-build-hardening/             <-- Compile hardening & Gerrit Change-Id hooks
+├── electives/                               <-- Optional modules (Rust in AOSP, SDV Core notes)
+└── verify.sh                                <-- Automated verification suite
 ```
 
 ### Running Workspace Verification:
 ```bash
-# Verify directory structure and syntax in dry-run mode
-bash spine-starter/verify_all.sh --dry-run
+# Verify directory structure and bash syntax in dry-run mode
+bash labs/verify.sh --dry-run
 
-# Run verification on a specific phase
-bash spine-starter/verify_all.sh --phase 00-cpp17-lib
+# Run verification on a specific scope
+bash labs/verify.sh --scope core
 ```
 
 ---
@@ -159,7 +157,7 @@ STRICT_LINKS=1 npm run build
 ## 🧩 Interactive Platform Features
 
 - **💡 Dual-Mode Glossary (Technical vs. Plain English):** In the [Glossary](https://kumar-gouda.github.io/The-AOSP-Project/docs/glossary), toggle between `[📖 Technical View]` and `[💡 Plain English & Analogies]` across 60+ core terms, or switch into **3D flipping flashcard mode** with active recall self-assessment and keyboard shortcuts (`Space` to flip, `Arrow` keys to navigate).
-- **🖥️ In-Browser ADB Terminal Sandbox:** Visit the [Terminal Sandbox](https://kumar-gouda.github.io/The-AOSP-Project/terminal) to practice running real `adb` and `fastboot` commands against a simulated Android 15 / Linux 6.1 GKI device (querying `getprop`, testing `service list`, inspecting `lshal`, toggling SELinux modes, and reading kernel module nodes).
+- **🖥️ In-Browser ADB Terminal Sandbox:** Visit the [Terminal Sandbox](https://kumar-gouda.github.io/The-AOSP-Project/terminal) to practice running real `adb` and `fastboot` commands against a simulated Android 17 / ACK 6.18 GKI device (querying `getprop`, testing `service list`, inspecting `lshal`, toggling SELinux modes, and reading kernel module nodes).
 - **⚠️ Developer & Tester Struggle Zones (`<DevGotcha>`):** Every phase documents the exact traps, silent failures, build errors, and gotchas where developers and testers lose days—complete with symptoms, root causes, and verbatim fixes.
 - **🔬 Trial & Error Failure Labs (`<TrialErrorLab>`):** Guided hands-on failure drills where learners intentionally break code, observe verbatim system crashes (ASan aborts, SIGBUS, SELinux AVC denials, Binder buffer overflows, kernel panics), diagnose root causes, and apply verified fixes.
 - **🧰 AOSP & Kernel Debugging Toolkits (`<DebugToolkit>`):** Interactive CLI diagnostic cheat sheets embedded in every phase covering `strace`, `readelf`, `gdbclient.py`, `Perfetto` SQL, `ndk-stack`, `pstore`, `dynamic_debug`, `lshal`, `dumpsys`, and `atest`.
@@ -177,9 +175,11 @@ The-AOSP-Project/
 │   └── workflows/
 │       ├── ci.yml                      <-- Strict build & competency map CI
 │       └── deploy.yml                  <-- Automated GitHub Pages deployment
-├── spine-starter/                      <-- Hands-on C++/C/Rust/Java/Kernel exercises
-│   ├── verify_all.sh                   <-- Multi-phase automated verification script
-│   └── 00-* through 15-*               <-- Phase-specific starter workspaces
+├── labs/                               <-- Hub-and-Spoke C++/C/Rust/Java/Kernel labs
+│   ├── verify.sh                       <-- Scope-based automated verification script
+│   ├── core/                           <-- Mandatory Core (c01–c07)
+│   ├── tracks/                         <-- Specialized tracks (A–E)
+│   └── electives/                      <-- Optional modules
 ├── aosp-mastery-site/                  <-- Docusaurus Web Application
 │   ├── docs/                           <-- 18 Comprehensive Learning Units (.mdx)
 │   ├── data/

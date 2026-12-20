@@ -1,0 +1,18 @@
+# SELinux Policy — System coredomain daemon (my_daemon)
+# Place under device/<oem>/<target>/sepolicy/private/ (or system_ext/sepolicy/private/).
+
+type my_daemon, domain, coredomain;
+type my_daemon_exec, exec_type, file_type, system_file_type;
+
+# Allow init to execute /system/bin/my_daemon and transition into my_daemon domain
+init_daemon_domain(my_daemon)
+
+# Standard Binder IPC with system_server
+binder_use(my_daemon)
+binder_call(my_daemon, system_server)
+
+# Prefer a dedicated property type (avoid granting set_prop on generic system_prop,
+# which violates neverallow rules in modern AOSP).
+# Example:
+#   type my_daemon_prop, property_type, system_internal_prop;
+#   set_prop(my_daemon, my_daemon_prop)

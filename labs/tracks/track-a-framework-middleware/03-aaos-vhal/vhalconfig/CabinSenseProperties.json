@@ -1,0 +1,21 @@
+{
+  "apiVersion": 1,
+  "properties": [
+    {
+      "property": 557842689,
+      "comment": "VENDOR_DRIVER_ALERT_LEVEL = 0x21400101 (VENDOR=0x20000000 | GLOBAL=0x01000000 | INT32=0x00400000 | 0x0101)",
+      "access": "VehiclePropertyAccess::READ_WRITE",
+      "changeMode": "VehiclePropertyChangeMode::ON_CHANGE",
+      "defaultValue": {
+        "int32Values": [0]
+      },
+      "areas": [
+        {
+          "areaId": 0,
+          "minInt32Value": 0,
+          "maxInt32Value": 3
+        }
+      ]
+    }
+  ]
+}

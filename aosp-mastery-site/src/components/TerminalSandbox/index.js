@@ -8,8 +8,8 @@ import styles from './styles.module.css';
  */
 
 const DEFAULT_PROPERTIES = {
-  'ro.build.version.release': '15',
-  'ro.build.version.sdk': '35',
+  'ro.build.version.release': '17',
+  'ro.build.version.sdk': '37',
   'ro.product.model': 'Cuttlefish x86_64 phone',
   'ro.product.manufacturer': 'Google',
   'ro.product.device': 'vsoc_x86_64',
@@ -19,7 +19,7 @@ const DEFAULT_PROPERTIES = {
   'init.svc.my_daemon': 'running',
   'init.svc.servicemanager': 'running',
   'init.svc.surfaceflinger': 'running',
-  'vendor.custom.power_mode': '1',
+  'vendor.cabinsense.enabled': '1',
 };
 
 const INITIAL_HISTORY = [
@@ -28,7 +28,7 @@ const INITIAL_HISTORY = [
     text: [
       '=========================================================================',
       '  AOSP Mastery: In-Browser Mock ADB & Fastboot Sandbox',
-      '  Connected Target: cuttlefish-cvd-01 (Android 15 / Linux 6.1 GKI)',
+      '  Connected Target: cuttlefish-cvd-01 (Android 17 / ACK 6.18 GKI)',
       '  Type "help" to see available commands, or click quick buttons below.',
       '=========================================================================',
     ],
@@ -160,8 +160,8 @@ export default function TerminalSandbox() {
           if (action === 'list') {
             outputLines = [
               'Found 9 services:',
-              '0\tandroid.hardware.custom: [android.hardware.custom.ICustomDevice]',
-              '1\tcustom_manager: [android.os.ICustomManager]',
+              '0\tandroid.hardware.cabinsense: [android.hardware.cabinsense.ICabinSense]',
+              '1\tcabinsense_manager: [android.os.ICabinSenseManager]',
               '2\tactivity: [android.app.IActivityManager]',
               '3\tpackage: [android.content.pm.IPackageManager]',
               '4\tsurfaceflinger: [android.ui.ISurfaceComposer]',
@@ -177,7 +177,7 @@ export default function TerminalSandbox() {
           outputLines = [
             'All declared HAL interfaces on cuttlefish-cvd-01 (VINTF matrix matched):',
             'Interface                                   Transport   Arch    Server PID',
-            'android.hardware.custom/default             aidl        64      842 (/vendor/bin/hw/android.hardware.custom-service)',
+            'android.hardware.cabinsense/default         aidl        64      842 (/vendor/bin/hw/android.hardware.cabinsense-service)',
             'android.hardware.graphics.allocator-V2/default aidl     64      520 (/vendor/bin/hw/android.hardware.graphics.allocator-service)',
             'android.hardware.graphics.composer-V2/default  aidl     64      528 (/vendor/bin/hw/android.hardware.graphics.composer-service)',
             'android.hardware.health-V2/default          aidl        64      412 (/vendor/bin/hw/android.hardware.health-service)',
@@ -188,8 +188,8 @@ export default function TerminalSandbox() {
             'USER           PID  PPID     VSZ    RSS WCHAN            ADDR S NAME',
             'root             1     0   22304   4320 0                   0 S init',
             'system         412     1   18420   3100 binder_thread_read  0 S android.hardware.health-service',
-            'system         842     1   24512   4210 binder_thread_read  0 S android.hardware.custom-service',
-            'root          1002     1   12400   2100 hr_timer_nanosleep  0 S my_daemon',
+            'system         842     1   24512   4210 binder_thread_read  0 S android.hardware.cabinsense-service',
+            'system        1002     1   12400   2100 hr_timer_nanosleep  0 S my_daemon',
             'root          1205     1 3918204 112340 poll_schedule       0 S zygote64',
             'system        1520  1205 4812392 284512 epoll_wait          0 S system_server',
           ];
@@ -202,7 +202,7 @@ export default function TerminalSandbox() {
             ];
           } else if (targetPath === '/proc/version') {
             outputLines = [
-              'Linux version 6.1.75-android15-gki-g9a38f (toolchain Clang 18.0.1) #1 SMP PREEMPT Wed Feb 14 01:23:45 UTC 2026',
+              'Linux version 6.18.0-android17-gki (toolchain Clang) #1 SMP PREEMPT UTC 2026',
             ];
           } else if (targetPath === '/proc/cmdline') {
             outputLines = [
@@ -214,10 +214,10 @@ export default function TerminalSandbox() {
         } else if (shellCmd === 'logcat') {
           outputLines = [
             '--------- beginning of system',
-            '09-27 05:42:01.102  1520  1520 I SystemServer: Starting CustomManagerService...',
-            '09-27 05:42:01.105  1520  1520 I CustomManagerService: CustomManagerService initialized in system_server',
-            '09-27 05:42:01.120   842   842 I CustomDevice: CustomDevice AIDL HAL started with instance: android.hardware.custom.ICustomDevice/default',
-            '09-27 05:42:01.135  1002  1002 I my_daemon: Initializing with PID: 1002, capability NET_ADMIN verified',
+            '09-27 05:42:01.102  1520  1520 I SystemServer: Starting CabinSenseService...',
+            '09-27 05:42:01.105  1520  1520 I CabinSenseService: Subscribed to VENDOR_DRIVER_ALERT_LEVEL (0x21400101)',
+            '09-27 05:42:01.120   842   842 I CabinSense: CabinSense AIDL HAL started: android.hardware.cabinsense.ICabinSense/default',
+            '09-27 05:42:01.135  1002  1002 I my_daemon: my_daemon started (PID=1002)',
             '--------- beginning of events',
             '09-27 05:42:02.001  1520  1530 I boot_progress_enable_screen: 2410',
           ];

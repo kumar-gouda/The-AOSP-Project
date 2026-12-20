@@ -1,11 +1,8 @@
-// Node-side loader for the competency map (plan section 9).
+// Node-side loader for the competency map (single source of truth).
 //
-// This runs at BUILD TIME in Node (imported by docusaurus.config.js), never in
-// the browser. It reads and validates data/competency-map.yaml, then returns a
-// plain JSON-serializable object for use via `customFields`.
-//
-// It throws on structural problems so a bad map fails the build loudly rather
-// than silently shipping broken content.
+// Runs at BUILD TIME in Node (imported by docusaurus.config.js), never in the
+// browser. Reads and validates data/competency-map.yaml, returning a plain
+// JSON-serializable object exposed via `customFields.competencyMap`.
 
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
@@ -29,6 +26,9 @@ export function loadCompetencyMap() {
   if (!Array.isArray(doc.tiers) || doc.tiers.length === 0) {
     throw new Error('competency-map.yaml has no tiers array.');
   }
+  if (!Array.isArray(doc.tracks) || doc.tracks.length === 0) {
+    throw new Error('competency-map.yaml has no tracks array.');
+  }
 
   const seen = new Set();
   const errors = [];
@@ -38,6 +38,19 @@ export function loadCompetencyMap() {
     if (!phase.id) errors.push('a phase is missing an id');
     if (seen.has(phase.id)) errors.push(`duplicate id: ${phase.id}`);
     seen.add(phase.id);
+
+    if (!doc.tracks.includes(phase.track)) {
+      errors.push(`phase ${phase.id} has invalid track "${phase.track}"`);
+    }
+    if (typeof phase.docId !== 'string' || phase.docId.length === 0) {
+      errors.push(`phase ${phase.id} is missing a docId`);
+    }
+    if (typeof phase.hours !== 'number' || phase.hours <= 0) {
+      errors.push(`phase ${phase.id} has invalid hours "${phase.hours}"`);
+    }
+    if (typeof phase.xp !== 'number' || phase.xp <= 0) {
+      errors.push(`phase ${phase.id} has invalid xp "${phase.xp}"`);
+    }
 
     if (!Array.isArray(phase.competencies) || phase.competencies.length === 0) {
       errors.push(`phase ${phase.id} has no competencies`);
@@ -51,8 +64,11 @@ export function loadCompetencyMap() {
       if (!doc.tiers.includes(c.tier)) {
         errors.push(`competency ${c.id} has invalid tier "${c.tier}"`);
       }
-      if (typeof c.artifact !== 'string' || !c.artifact.startsWith('spine/')) {
-        errors.push(`competency ${c.id} artifact must start with "spine/"`);
+      if (c.track !== undefined && !doc.tracks.includes(c.track)) {
+        errors.push(`competency ${c.id} has invalid track "${c.track}"`);
+      }
+      if (typeof c.artifact !== 'string' || !c.artifact.startsWith('labs/')) {
+        errors.push(`competency ${c.id} artifact must start with "labs/"`);
       }
     }
   }
@@ -65,6 +81,7 @@ export function loadCompetencyMap() {
     version: doc.version,
     verifiedAgainst: doc.verifiedAgainst,
     tiers: doc.tiers,
+    tracks: doc.tracks,
     phases: doc.phases,
     stats: {
       phaseCount: doc.phases.length,

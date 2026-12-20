@@ -1,0 +1,2 @@
+# File context label for vendor AIDL HAL binary
+/vendor/bin/hw/android\.hardware\.cabinsense-service    u:object_r:hal_cabinsense_default_exec:s0

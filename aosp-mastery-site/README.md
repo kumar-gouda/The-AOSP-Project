@@ -116,7 +116,7 @@ testing expectation. It is parsed and validated at BUILD time by
 `data/load-competency-map.mjs` (imported from `docusaurus.config.js`), then
 exposed to pages via `customFields` and rendered at `/competency-map`.
 
-- A bad map (duplicate id, invalid tier, artifact not under `spine/`) FAILS the
+- A bad map (duplicate id, invalid tier, artifact not under `labs/`) FAILS the
   build with a clear error instead of shipping silently.
 - To change the curriculum's definition of done, edit the YAML - not the
   platform code.

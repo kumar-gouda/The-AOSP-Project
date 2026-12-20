@@ -1,0 +1,49 @@
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+aidl_interface {
+    name: "android.hardware.cabinsense",
+    vendor_available: true,
+    srcs: ["aidl/android/hardware/cabinsense/*.aidl"],
+    stability: "vintf",
+    // Keep frozen: false during initial dev. Note: shared_libs below references
+    // "android.hardware.cabinsense-V1-ndk", which is generated once you run:
+    //   m android.hardware.cabinsense-freeze-api
+    // and add the generated versions_with_info block.
+    frozen: false,
+    backend: {
+        cpp: {
+            enabled: false,
+        },
+        java: {
+            enabled: true,
+        },
+        ndk: {
+            enabled: true,
+        },
+    },
+}
+
+cc_binary {
+    name: "android.hardware.cabinsense-service",
+    relative_install_path: "hw",
+    init_rc: ["android.hardware.cabinsense-service.rc"],
+    vintf_fragments: ["android.hardware.cabinsense-service.xml"],
+    vendor: true,
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+    srcs: [
+        "src/CabinSense.cpp",
+        "src/main.cpp",
+    ],
+    shared_libs: [
+        "libbase",
+        "liblog",
+        "libbinder_ndk",
+        "android.hardware.cabinsense-V1-ndk",
+    ],
+}

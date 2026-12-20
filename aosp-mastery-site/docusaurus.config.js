@@ -122,7 +122,7 @@ const config = {
           },
           {
             to: '/competency-map',
-            label: 'Competency Map',
+            label: 'Skills',
             position: 'left',
           },
           {
@@ -132,7 +132,7 @@ const config = {
           },
           {
             to: '/terminal',
-            label: 'Terminal Sandbox',
+            label: 'Terminal',
             position: 'left',
           },
           {
@@ -142,11 +142,6 @@ const config = {
           {
             href: 'https://github.com/kumar-gouda/The-AOSP-Project',
             label: 'GitHub',
-            position: 'right',
-          },
-          {
-            href: 'https://source.android.com',
-            label: 'Source.android.com',
             position: 'right',
           },
         ],
