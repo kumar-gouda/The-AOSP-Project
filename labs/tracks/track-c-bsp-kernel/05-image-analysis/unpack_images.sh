@@ -33,7 +33,7 @@ if [[ -f "$IMAGE_DIR/super.img" ]]; then
   fi
 fi
 
-if [[ -f "$IMAGE_DIR/boot.img" && command -v avbtool >/dev/null 2>&1 ]]; then
+if [[ -f "$IMAGE_DIR/boot.img" ]] && command -v avbtool >/dev/null 2>&1; then
   echo "Inspecting AVB footer on boot.img..."
   avbtool info_image --image "$IMAGE_DIR/boot.img"
 fi

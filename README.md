@@ -10,7 +10,7 @@
 > **A project-based curriculum, interactive learning platform, and hands-on companion workspace: from C++17 and systems fundamentals to production-grade AOSP, Linux kernel, and real-device bring-up.**
 
 🌐 **Live Platform:** [https://kumar-gouda.github.io/The-AOSP-Project/](https://kumar-gouda.github.io/The-AOSP-Project/)  
-💻 **Companion Workspace:** [`spine-starter/`](./spine-starter/)
+💻 **Companion Workspace:** [`labs/`](./labs/)
 
 ---
 
@@ -69,41 +69,37 @@ Instead of presenting an intimidating reference manual, the curriculum follows a
 
 ---
 
-## 💻 Companion Workspace (`spine-starter/`)
+## 💻 Companion Workspace (`labs/`)
 
-Alongside the interactive curriculum site, this repository includes the complete engineering companion workspace in [`spine-starter/`](./spine-starter/):
+Alongside the interactive curriculum site, this repository includes the Hub-and-Spoke engineering companion workspace in [`labs/`](./labs/):
 
-```
-spine-starter/
-├── 00-cpp17-lib/          <-- C++17 Circular RingBuffer (RAII, Move Semantics, GTest)
-├── 00-abi-probe/          <-- Systems-C ABI Prober (container_of, alignment, endianness)
-├── 00-cli/                <-- Basecamp Environment Verification Gate script
-├── 01-ipc/                <-- POSIX Shared Memory Producer & Consumer
-├── 02-instrumentation/    <-- Soong Android.bp with ASan/UBSan sanitizers
-├── 03-init-service/       <-- Android init .rc daemon configuration & signal handler
-├── 04-gki/                <-- Generic Kernel Image ABI verification & KMI checker
-├── 05-ndk-daemon/         <-- Native C++ (libbinder_ndk) & Rust daemons
-├── 06-aidl-hal/           <-- AIDL HAL service (ICustomDevice.aidl, BnCustomDevice)
-├── 07-systemservice/      <-- System Server service & permission enforcement
-├── 08-selinux/            <-- SELinux policy rules (.te) & file_contexts labels
-├── 09-seeded-bug/         <-- Reproducible Use-After-Free diagnostics sandbox
-├── 10-kmod/               <-- Out-of-tree Linux kernel module (miscdevice, spinlocks)
-├── 10.5-driver/           <-- Platform device driver with Device Tree & sysfs
-├── 11-image-analysis/     <-- Android image partition unpacking (lpunpack, avbtool)
-├── 12-pixel/              <-- Pixel board configuration & device makefiles
-├── 13-hardening/          <-- Compile hardening: Clang CFI, Fortify, Stack Protector
-├── 14-patch-series/       <-- Gerrit Change-Id commit hook & commit message guidelines
-├── 15-full/               <-- Full Vertical Slice Architecture checklist
-└── verify_all.sh          <-- Automated test & verification suite
+```text
+labs/
+├── core/                                    <-- Mandatory Core (c01–c07)
+│   ├── c01-env-and-cuttlefish/              <-- Environment verification gate
+│   ├── c02-cpp17-core/                      <-- C++17 RingBuffer (RAII, Move Semantics, GTest)
+│   ├── c03-ipc-and-binder/                  <-- POSIX Shared Memory Producer & Consumer
+│   ├── c04-soong-and-build/                 <-- Soong Android.bp with ASan/UBSan sanitizers
+│   ├── c05-init-native-daemon/              <-- Android init .rc + native C++ Binder daemon
+│   ├── c06-selinux-essentials/              <-- SELinux policy rules (.te) & file_contexts labels
+│   └── c07-native-debugging/                <-- Reproducible Use-After-Free diagnostics sandbox
+├── tracks/                                  <-- Specializations (pick one after Core)
+│   ├── track-a-framework-middleware/        <-- CabinSense: AIDL HAL + JNI lib + VHAL + CarService
+│   ├── track-b-hmi-systemui/                <-- AAOS HMI + RRO + Scalable UI
+│   ├── track-c-bsp-kernel/                  <-- ABI probe, GKI/KMI, kmod, driver, image analysis, board bring-up
+│   ├── track-d-multimedia-audio/            <-- Planned: AudioFlinger, CarAudioService, Mock EVS
+│   └── track-e-build-hardening/             <-- Compile hardening & Gerrit Change-Id hooks
+├── electives/                               <-- Optional modules (Rust in AOSP, SDV Core notes)
+└── verify.sh                                <-- Automated verification suite
 ```
 
 ### Running Workspace Verification:
 ```bash
-# Verify directory structure and syntax in dry-run mode
-bash spine-starter/verify_all.sh --dry-run
+# Verify directory structure and bash syntax in dry-run mode
+bash labs/verify.sh --dry-run
 
-# Run verification on a specific phase
-bash spine-starter/verify_all.sh --phase 00-cpp17-lib
+# Run verification on a specific scope
+bash labs/verify.sh --scope core
 ```
 
 ---
@@ -177,9 +173,11 @@ The-AOSP-Project/
 │   └── workflows/
 │       ├── ci.yml                      <-- Strict build & competency map CI
 │       └── deploy.yml                  <-- Automated GitHub Pages deployment
-├── spine-starter/                      <-- Hands-on C++/C/Rust/Java/Kernel exercises
-│   ├── verify_all.sh                   <-- Multi-phase automated verification script
-│   └── 00-* through 15-*               <-- Phase-specific starter workspaces
+├── labs/                               <-- Hub-and-Spoke C++/C/Rust/Java/Kernel labs
+│   ├── verify.sh                       <-- Scope-based automated verification script
+│   ├── core/                           <-- Mandatory Core (c01–c07)
+│   ├── tracks/                         <-- Specialized tracks (A–E)
+│   └── electives/                      <-- Optional modules
 ├── aosp-mastery-site/                  <-- Docusaurus Web Application
 │   ├── docs/                           <-- 18 Comprehensive Learning Units (.mdx)
 │   ├── data/

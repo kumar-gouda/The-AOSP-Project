@@ -51,8 +51,8 @@ export function loadCompetencyMap() {
       if (!doc.tiers.includes(c.tier)) {
         errors.push(`competency ${c.id} has invalid tier "${c.tier}"`);
       }
-      if (typeof c.artifact !== 'string' || !c.artifact.startsWith('spine/')) {
-        errors.push(`competency ${c.id} artifact must start with "spine/"`);
+      if (typeof c.artifact !== 'string' || !c.artifact.startsWith('labs/')) {
+        errors.push(`competency ${c.id} artifact must start with "labs/"`);
       }
     }
   }
