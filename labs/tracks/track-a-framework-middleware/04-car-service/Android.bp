@@ -1,0 +1,20 @@
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+java_library {
+    name: "cabinsense-service",
+    srcs: [
+        "aidl/**/*.aidl",
+        "java/**/*.java",
+    ],
+    aidl: {
+        local_include_dirs: ["aidl"],
+    },
+    libs: [
+        "android.car",
+        "android.hardware.cabinsense-V1-java",
+        "services.core",
+    ],
+    platform_apis: true,
+}
