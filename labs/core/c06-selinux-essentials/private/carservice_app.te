@@ -1,6 +1,13 @@
-# SELinux Private Policy — CabinSense Client (CarService)
+# SELinux Private Policy — CabinSense Client & Service (CarService)
 # Place under device/<oem>/<target>/sepolicy/private/ (or SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS).
 #
 # CabinSenseService runs in the CarService layer (com.android.car -> carservice_app),
 # not inside system_server, because it consumes CarPropertyManager.
 hal_client_domain(carservice_app, hal_cabinsense)
+
+# If registering ICabinSenseManager directly with main servicemanager as "cabinsense"
+# (instead of exposing it via CarService's ICarImpl / carservice_service):
+add_service(carservice_app, cabinsense_service)
+
+# Least-privilege client lookup (adapt to your caller's actual domain, e.g., priv_app / platform_app):
+allow platform_app cabinsense_service:service_manager find;

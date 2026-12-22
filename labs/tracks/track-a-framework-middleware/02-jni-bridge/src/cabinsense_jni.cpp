@@ -35,6 +35,9 @@ using aosp::cabinsense::TelemetrySample;
 
 JavaVM* g_jvm = nullptr;
 std::mutex g_state_mutex;
+// Serializes worker thread launch/join and bridge init/shutdown.
+// Lock order: g_worker_lifecycle_mutex -> g_state_mutex. Never acquired by g_worker.
+std::mutex g_worker_lifecycle_mutex;
 std::shared_ptr<MockVehiclePropertyStore> g_store;
 std::shared_ptr<CabinSenseEngine> g_engine;
 std::thread g_worker;
@@ -110,7 +113,7 @@ private:
 
 std::shared_ptr<JniTelemetryListener> g_listener;
 
-void joinWorkerOutsideLock() {
+void joinWorkerLockedByLifecycle() {
     std::thread worker_to_join;
     {
         std::lock_guard<std::mutex> lock(g_state_mutex);
@@ -121,8 +124,8 @@ void joinWorkerOutsideLock() {
     }
 }
 
-void shutdownBridge() {
-    joinWorkerOutsideLock();
+void shutdownBridgeLockedByLifecycle() {
+    joinWorkerLockedByLifecycle();
 
     std::shared_ptr<CabinSenseEngine> engine_to_drop;
     std::shared_ptr<JniTelemetryListener> listener_to_drop;
@@ -144,6 +147,12 @@ void nativeInit(JNIEnv* env, jobject /*thiz*/, jobject callback_obj) {
         return;
     }
     jclass cls = env->GetObjectClass(callback_obj);
+    if (cls == nullptr) {
+        if (env->ExceptionCheck()) {
+            env->ExceptionClear();
+        }
+        return;
+    }
     jmethodID on_alert = env->GetMethodID(cls, "onAlertLevel", "(I)V");
     env->DeleteLocalRef(cls);
     if (on_alert == nullptr) {
@@ -154,12 +163,13 @@ void nativeInit(JNIEnv* env, jobject /*thiz*/, jobject callback_obj) {
         return;
     }
 
+    std::lock_guard<std::mutex> lifecycle_lock(g_worker_lifecycle_mutex);
+    shutdownBridgeLockedByLifecycle();
+
     jobject global_ref = env->NewGlobalRef(callback_obj);
     if (global_ref == nullptr) {
         return;
     }
-
-    shutdownBridge();
 
     std::lock_guard<std::mutex> lock(g_state_mutex);
     g_store = std::make_shared<MockVehiclePropertyStore>();
@@ -189,7 +199,8 @@ jint nativeIngestSample(
 }
 
 void nativeSimulateAsyncBurst(JNIEnv* /*env*/, jobject /*thiz*/) {
-    joinWorkerOutsideLock();
+    std::lock_guard<std::mutex> lifecycle_lock(g_worker_lifecycle_mutex);
+    joinWorkerLockedByLifecycle();
 
     std::shared_ptr<CabinSenseEngine> engine;
     {
@@ -200,6 +211,7 @@ void nativeSimulateAsyncBurst(JNIEnv* /*env*/, jobject /*thiz*/) {
         }
         // Native worker thread triggers JVM callback via AttachCurrentThread.
         // Holds its own shared_ptr copy so g_state_mutex is never held during notify().
+        // g_worker is guaranteed non-joinable here under g_worker_lifecycle_mutex.
         g_worker = std::thread([engine]() {
             const TelemetrySample critical{1000U, 0, 46.0f, 110.0f};
             (void)engine->ingestSample(critical);
@@ -208,7 +220,8 @@ void nativeSimulateAsyncBurst(JNIEnv* /*env*/, jobject /*thiz*/) {
 }
 
 void nativeShutdown(JNIEnv* /*env*/, jobject /*thiz*/) {
-    shutdownBridge();
+    std::lock_guard<std::mutex> lifecycle_lock(g_worker_lifecycle_mutex);
+    shutdownBridgeLockedByLifecycle();
 }
 
 const JNINativeMethod kMethods[] = {

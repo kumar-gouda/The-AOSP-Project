@@ -140,7 +140,10 @@ MODULES=(
   "core/c03-ipc-and-binder/shm_producer.c"
   "core/c03-ipc-and-binder/shm_consumer.c"
   "core/c03-ipc-and-binder/binder_parcel_demo.cpp"
+  "core/c04-soong-and-build/README.md"
   "core/c04-soong-and-build/Android.bp"
+  "core/c04-soong-and-build/include/telemetry_math.hpp"
+  "core/c04-soong-and-build/src/telemetry_math.cpp"
   "core/c04-soong-and-build/src/main.cpp"
   "core/c05-init-native-daemon/README.md"
   "core/c05-init-native-daemon/Android.bp"
@@ -151,7 +154,9 @@ MODULES=(
   "core/c06-selinux-essentials/coredomain_daemon/my_daemon.te"
   "core/c06-selinux-essentials/coredomain_daemon/file_contexts"
   "core/c06-selinux-essentials/public/hal_cabinsense.te"
+  "core/c06-selinux-essentials/public/service.te"
   "core/c06-selinux-essentials/private/carservice_app.te"
+  "core/c06-selinux-essentials/private/service_contexts"
   "core/c06-selinux-essentials/vendor_hal/hal_cabinsense_default.te"
   "core/c06-selinux-essentials/vendor_hal/service_contexts"
   "core/c06-selinux-essentials/vendor_hal/file_contexts"
@@ -363,13 +368,32 @@ for p in glob.glob(root + '/**/*.json', recursive=True):
       log_skip "No working Python interpreter found. Skipping XML/JSON parse checks."
     fi
 
-    # Verify SELinux public/private/vendor declarations are uncommented
+    # Verify SELinux public/private/vendor declarations are uncommented and valid
     if grep -qE '^[[:space:]]*hal_attribute\(cabinsense\)' "$SCRIPT_DIR/core/c06-selinux-essentials/public/hal_cabinsense.te" && \
        grep -qE '^[[:space:]]*type[[:space:]]+hal_cabinsense_service' "$SCRIPT_DIR/core/c06-selinux-essentials/public/hal_cabinsense.te" && \
-       grep -qE '^[[:space:]]*hal_client_domain\(' "$SCRIPT_DIR/core/c06-selinux-essentials/private/carservice_app.te"; then
-      log_pass "SELinux split: public attributes/types and private hal_client_domain active"
+       grep -qE '^[[:space:]]*type[[:space:]]+cabinsense_service,[[:space:]]*service_manager_type;' "$SCRIPT_DIR/core/c06-selinux-essentials/public/service.te" && \
+       ! grep -vE '^[[:space:]]*#' "$SCRIPT_DIR/core/c06-selinux-essentials/public/service.te" | grep -q 'system_server_service' && \
+       grep -qE '^[[:space:]]*hal_client_domain\(' "$SCRIPT_DIR/core/c06-selinux-essentials/private/carservice_app.te" && \
+       grep -qE '^[[:space:]]*add_service\(carservice_app,[[:space:]]*cabinsense_service\)' "$SCRIPT_DIR/core/c06-selinux-essentials/private/carservice_app.te" && \
+       grep -qE '^[[:space:]]*cabinsense[[:space:]]+u:object_r:cabinsense_service:s0' "$SCRIPT_DIR/core/c06-selinux-essentials/private/service_contexts"; then
+      log_pass "SELinux split: public types, CarService add_service (no system_server_service), and service_contexts active"
     else
-      log_fail "SELinux split" "Missing uncommented hal_attribute, service type, or hal_client_domain"
+      log_fail "SELinux split" "Missing/invalid HAL or CarService SELinux declaration"
+    fi
+
+    # Compile-check portable C++17 helper in c04-soong-and-build
+    if command -v clang++ >/dev/null 2>&1 || command -v g++ >/dev/null 2>&1; then
+      CXX="$(command -v clang++ || command -v g++)"
+      OBJ_OUT="$(mktemp --suffix=.o)"
+      if "$CXX" -Wall -Wextra -Werror -std=c++17 -I"$SCRIPT_DIR/core/c04-soong-and-build/include" \
+          -c "$SCRIPT_DIR/core/c04-soong-and-build/src/telemetry_math.cpp" -o "$OBJ_OUT" 2>&1; then
+        log_pass "c04-soong-and-build telemetry_math.cpp compiled cleanly (-Wall -Wextra -Werror -std=c++17)"
+      else
+        log_fail "c04-soong-and-build" "telemetry_math.cpp compilation failed"
+      fi
+      rm -f "$OBJ_OUT"
+    else
+      log_skip "No C++ compiler (clang++/g++) found. Skipping c04 telemetry_math.cpp compile check."
     fi
 
     # Verify AAOS HMI marks distractionOptimized=true
@@ -384,6 +408,20 @@ for p in glob.glob(root + '/**/*.json', recursive=True):
       log_fail "HAL double-free" "CabinSense.cpp still deletes cookie after AIBinder_linkToDeath error"
     else
       log_pass "HAL death cookie: no manual delete on AIBinder_linkToDeath error"
+    fi
+
+    # Verify CabinSense.cpp retains callback shared_ptr through AIBinder_unlinkToDeath
+    if grep -q 'callback_to_unlink = std::move(it->callback);' "$SCRIPT_DIR/tracks/track-a-framework-middleware/01-aidl-hal/src/CabinSense.cpp"; then
+      log_pass "HAL unregisterCallback: retains callback shared_ptr through unlinkToDeath"
+    else
+      log_fail "HAL unregisterCallback" "callback shared_ptr may drop before AIBinder_unlinkToDeath"
+    fi
+
+    # Verify cabinsense_jni.cpp serializes worker thread lifecycle
+    if grep -q 'g_worker_lifecycle_mutex' "$SCRIPT_DIR/tracks/track-a-framework-middleware/02-jni-bridge/src/cabinsense_jni.cpp"; then
+      log_pass "JNI bridge: worker thread launch/join serialized with g_worker_lifecycle_mutex"
+    else
+      log_fail "JNI bridge" "Missing g_worker_lifecycle_mutex protecting g_worker"
     fi
 
     # Verify hardening target no longer uses broken __has_feature(cfi) in code

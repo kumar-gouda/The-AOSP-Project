@@ -12,13 +12,21 @@
 | Layer | Module | Mandatory? | Responsibility & Contract |
 | :--- | :--- | :---: | :--- |
 | **AAOS HMI** | `track-b-hmi-systemui/01-hmi-app` | Optional (Track B) | Displays driver alerts via `CarPropertyManager` (`0x21400101`). Marked `distractionOptimized=true` so AAOS permits rendering while driving. |
-| **AAOS VHAL** | `track-a-framework-middleware/03-vhal-integration` (`FakeVehicleHardware`) | Mandatory for E2E AAOS | Vehicle property transport exposed to `CarService` and HMI. |
+| **AAOS VHAL** | `track-a-framework-middleware/03-aaos-vhal` (`FakeVehicleHardware`) | Mandatory for E2E AAOS | Vehicle property transport exposed to `CarService` and HMI. |
 | **CarService Layer** | `track-a-framework-middleware/04-car-service` (`CabinSenseService.java`) | Mandatory for Track A | Lives in `CarService` (`carservice_app`), **not** `system_server`. Connects to `ICabinSense/default`, handles `linkToDeath` + exponential backoff reconnect, and bridges HAL alerts → VHAL with echo-loop guard and rollback on failure. |
-| **Native AIDL HAL** | `track-a-framework-middleware/01-aidl-hal` (`ICabinSense/default`) | Mandatory for Track A | `@VintfStability` AIDL service using `libbinder_ndk`. Owns death-recipient cookie lifetime strictly in `onUnlinked`, serializes callback dispatch (`m_dispatch_mutex -> m_mutex`), exposes `dump()`. |
-| **SELinux Split** | `core/c06-selinux-essentials/{public,private,vendor_hal}` | Mandatory | Treble-compliant split: `public/hal_cabinsense.te` (`hal_attribute`, service type), `private/carservice_app.te` (`hal_client_domain`), `vendor_hal/hal_cabinsense_default.te` (HAL server domain). |
+| **Native AIDL HAL** | `track-a-framework-middleware/01-aidl-hal` (`ICabinSense/default`) | Mandatory for Track A | `@VintfStability` AIDL service using `libbinder_ndk`. Owns death-recipient cookie lifetime strictly in `onUnlinked`, retains `std::shared_ptr` across `unlinkToDeath`, serializes callback dispatch (`m_dispatch_mutex -> m_mutex`), exposes `dump()`. |
+| **SELinux Split** | `core/c06-selinux-essentials/{public,private,vendor_hal}` | Mandatory | Treble-compliant split: `public/hal_cabinsense.te` (`hal_attribute`, `hal_cabinsense_service`), `public/service.te` (`cabinsense_service`, `service_manager_type` — **not** `system_server_service`), `private/carservice_app.te` (`hal_client_domain`, `add_service`), `private/service_contexts` (`cabinsense`), `vendor_hal/hal_cabinsense_default.te` + `vendor_hal/service_contexts`. |
 | **Host C++17 Core** | `core/c02-cpp17-core`, `track-a-framework-middleware/host-core` | Mandatory | Portable `RingBuffer` (atomic `push_overwrite()`) and `CabinSenseEngine`, tested under ASan/UBSan and TSan on the host. |
 | **JNI Bridge** | `track-a-framework-middleware/02-jni-bridge` (`libcabinsense_jni`) | **Standalone Lab** | Wraps the host C++17 engine via `cc_library_headers` (no forbidden `..` Soong paths). Not required in the live `ICabinSense → CarService → VHAL → HMI` path. |
 | **Kernel Module / Driver** | `track-c-bsp-kernel/` | **Optional (Track C)** | Out-of-tree `.ko` examples (`hello_kmod.c`, `gpio_sensor_driver.c` with `LINUX_VERSION_CODE >= KERNEL_VERSION(6, 11, 0)` guard). |
+
+### Why Both JNI (`02-jni-bridge`) and AIDL (`01-aidl-hal`) Exist
+
+In modern AAOS, Java services (`CarService` / `system_server`) call `@VintfStability` AIDL HALs **directly via generated Java AIDL stubs** — placing a custom JNI shim in front of an AIDL HAL adds redundant FFI boilerplate, lifetime bugs, and zero architectural benefit.
+
+`02-jni-bridge` exists strictly as a **standalone educational lab** to teach the two legitimate cases where engineers still write JNI in Android automotive:
+1. Calling an **in-process native C/C++ library** directly (here, `libcabinsense_core` / `CabinSenseEngine`, analogous to DSP, audio, codec, or telemetry-filtering libraries).
+2. Delivering **native worker-thread callbacks back into Java** safely (`JavaVM*`, `NewGlobalRef`/`DeleteGlobalRef`, `GetEnv` → `AttachCurrentThread` → `ExceptionCheck` → conditional `DetachCurrentThread`), as encountered in legacy or projection stacks.
 
 ## 3. When NOT to Write a Kernel Driver
 

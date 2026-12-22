@@ -133,6 +133,7 @@ CabinSense::~CabinSense() {
         return ::ndk::ScopedAStatus::fromExceptionCode(EX_NULL_POINTER);
     }
     AIBinder* raw_binder = in_callback->asBinder().get();
+    std::shared_ptr<ICabinSenseCallback> callback_to_unlink;
     DeathCookie* cookie_to_unlink = nullptr;
     {
         std::lock_guard<std::mutex> lock(m_mutex);
@@ -145,10 +146,12 @@ CabinSense::~CabinSense() {
         if (it == m_callbacks.end()) {
             return ::ndk::ScopedAStatus::ok();
         }
+        callback_to_unlink = std::move(it->callback);
         cookie_to_unlink = it->cookie;
         m_callbacks.erase(it);
     }
 
+    // Keep callback_to_unlink alive so raw_binder stays valid through unlinkToDeath().
     // onDeathCookieUnlinked deletes cookie_to_unlink once unlinked.
     if (cookie_to_unlink != nullptr && m_death_recipient != nullptr) {
         AIBinder_unlinkToDeath(raw_binder, m_death_recipient, cookie_to_unlink);

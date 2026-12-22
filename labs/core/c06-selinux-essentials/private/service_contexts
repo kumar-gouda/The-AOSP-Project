@@ -1,0 +1,10 @@
+# SELinux Private Service Context — CabinSense CarService-Layer Interface
+# Place under device/<oem>/<target>/sepolicy/private/ (or SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS).
+#
+# Required ONLY if CabinSenseService registers directly with main servicemanager
+# via ServiceManager.addService("cabinsense", ...). If exposed through ICarImpl
+# inside CarService, upstream `carservice_service` already covers it.
+#
+# Note: Vendor @VintfStability AIDL HALs belong in vendor_hal/service_contexts
+# (compiled into /vendor/etc/selinux/vendor_service_contexts), NOT here.
+cabinsense    u:object_r:cabinsense_service:s0
