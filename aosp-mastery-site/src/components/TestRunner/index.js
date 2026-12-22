@@ -19,22 +19,31 @@ import styles from './styles.module.css';
  */
 export function TestRunner({
   cmd,
+  commands,
   expect,
   title = 'Test',
   runnableJs,
   lang = 'bash',
 }) {
   const [tab, setTab] = useState('cmd');
-  const [copied, setCopied] = useState(false);
+  const [copiedKey, setCopiedKey] = useState(null);
   const [runOutput, setRunOutput] = useState(null);
 
-  const copy = async () => {
+  const normalizedCommands = Array.isArray(commands) && commands.length > 0
+    ? commands.map((entry, idx) =>
+        typeof entry === 'string'
+          ? {key: `cmd-${idx}`, label: null, cmd: entry}
+          : {key: `cmd-${idx}`, label: entry.label || null, cmd: entry.cmd}
+      )
+    : null;
+
+  const copyText = async (text, key) => {
     try {
-      await navigator.clipboard.writeText(cmd);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
+      await navigator.clipboard.writeText(text);
+      setCopiedKey(key);
+      setTimeout(() => setCopiedKey(null), 1500);
     } catch {
-      setCopied(false);
+      setCopiedKey(null);
     }
   };
 
@@ -62,7 +71,7 @@ export function TestRunner({
           type="button"
           className={clsx(styles.tab, tab === 'cmd' && styles.tabActive)}
           onClick={() => setTab('cmd')}>
-          Command
+          Command{normalizedCommands && normalizedCommands.length > 1 ? 's' : ''}
         </button>
         <button
           type="button"
@@ -74,18 +83,48 @@ export function TestRunner({
 
       {tab === 'cmd' ? (
         <div className={styles.pane}>
-          <div className={styles.head}>
-            <span className={styles.title}>{title}</span>
-            <button
-              type="button"
-              className="button button--secondary button--sm"
-              onClick={copy}>
-              {copied ? 'Copied' : 'Copy'}
-            </button>
-          </div>
-          <pre className={styles.pre}>
-            <code>{cmd}</code>
-          </pre>
+          {normalizedCommands ? (
+            <>
+              <div className={styles.head}>
+                <span className={styles.title}>{title}</span>
+              </div>
+              <div className={styles.cmdList}>
+                {normalizedCommands.map((item) => (
+                  <div key={item.key} className={styles.cmdItem}>
+                    <div className={styles.cmdItemHead}>
+                      <span className={styles.cmdLabel}>
+                        {item.label || `Step ${item.key.split('-')[1] * 1 + 1}`}
+                      </span>
+                      <button
+                        type="button"
+                        className="button button--secondary button--sm"
+                        onClick={() => copyText(item.cmd, item.key)}>
+                        {copiedKey === item.key ? 'Copied' : 'Copy'}
+                      </button>
+                    </div>
+                    <pre className={styles.pre}>
+                      <code>{item.cmd}</code>
+                    </pre>
+                  </div>
+                ))}
+              </div>
+            </>
+          ) : (
+            <>
+              <div className={styles.head}>
+                <span className={styles.title}>{title}</span>
+                <button
+                  type="button"
+                  className="button button--secondary button--sm"
+                  onClick={() => copyText(cmd, 'single')}>
+                  {copiedKey === 'single' ? 'Copied' : 'Copy'}
+                </button>
+              </div>
+              <pre className={styles.pre}>
+                <code>{cmd}</code>
+              </pre>
+            </>
+          )}
           {runnableJs ? (
             <div className={styles.runRow}>
               <button

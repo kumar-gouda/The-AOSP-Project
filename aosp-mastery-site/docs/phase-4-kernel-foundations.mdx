@@ -68,14 +68,14 @@ single-copy `mmap` and wait/wake queue mechanism in the kernel source (`binder.c
     {
       term: 'GKI',
       full: 'Generic Kernel Image',
-      meaning: 'A single, universal Linux kernel binary compiled and signed directly by Google that boots across all Android devices, regardless of manufacturer or chipset (Qualcomm, MediaTek, Exynos).',
-      context: 'Eliminated Android\'s notorious kernel fragmentation starting in Android 12.',
+      meaning: 'The Google-built generic core kernel image (for a specific ACK/KMI kernel branch and architecture) shared across devices, paired with device-specific vendor kernel modules (.ko) and vendor_boot ramdisks.',
+      context: 'Decouples core kernel security updates from board-specific drivers starting in Android 12; devices still require matching vendor modules and boot images.',
     },
     {
       term: 'KMI',
       full: 'Kernel Module Interface',
-      meaning: 'A strictly frozen, ABI-stable subset of kernel data structures and exported symbols. Chipset vendors compile their proprietary hardware drivers as loadable modules (.ko) against this stable interface.',
-      context: 'Allows Google to push security updates to the kernel image without breaking vendor hardware drivers.',
+      meaning: 'A per-ACK-branch, ABI-monitored subset of exported symbols and reachable types defined by the union of KMI symbol lists. Existing frozen interfaces remain stable within a branch, while new symbols can still be added.',
+      context: 'Enables core GKI updates on the same ACK branch without breaking vendor .ko drivers compiled against that branch\'s ABI.',
     },
     {
       term: 'Kleaf',
@@ -86,8 +86,8 @@ single-copy `mmap` and wait/wake queue mechanism in the kernel source (`binder.c
     {
       term: 'One-Copy IPC',
       full: 'Binder Memory-Mapped Buffer Transfer',
-      meaning: 'The architectural technique where the Binder kernel driver copies payload bytes directly from Process A\'s memory into Process B\'s mmap-allocated buffer, requiring only 1 memory copy instead of 2.',
-      context: 'The secret to high-throughput, low-latency IPC across all Android framework services.',
+      meaning: 'For transaction payload bytes, the Binder driver copies directly from Process A\'s userspace buffer into Process B\'s mmap-backed receive region (1 payload copy instead of 2). Control metadata, flat binder objects, and Parcel serialization still incur small overheads.',
+      context: 'Reduces bulk IPC payload copies compared with classic sockets/pipes, while SharedMemory/memfd is still used for large payloads.',
     },
   ]}
 />
@@ -135,25 +135,25 @@ Google solved this with **Project GKI**:
 ```text
 ┌────────────────────────────────────────────────────────────────────────┐
 │                   Generic Kernel Image (GKI)                           │
-│     Prebuilt and signed universally by Google (Single kernel image)     │
+│   Core kernel image built per ACK/KMI branch & arch (e.g., arm64)      │
 └───────────────────────────────────┬────────────────────────────────────┘
                                     │
-                       Frozen KMI Symbol Boundary
+                  Per-Branch KMI Symbol List Boundary
                                     │
 ┌───────────────────────────────────┴────────────────────────────────────┐
-│                    Vendor Kernel Modules (.ko)                         │
+│          Vendor Kernel Modules (.ko) + vendor_boot ramdisk             │
 │   Touchscreen.ko │ Camera.ko │ Wi-Fi.ko │ GPU.ko │ Battery.ko          │
 └────────────────────────────────────────────────────────────────────────┘
 ```
 
 <DeepDive title="How the KMI Freeze Works">
-In standard desktop Linux, the kernel has **no stable in-tree ABI**: compiling a kernel module with a slightly different GCC compiler version or config flag causes `insmod` to fail with "Invalid module format".
+In standard desktop Linux, the kernel has **no stable in-tree ABI**: compiling a kernel module with a mismatched compiler/config causes `insmod` to reject it.
 
-How does Android achieve a stable KMI?
-1. Google defines a symbol whitelist (`kmi_symbol_list`). Only functions on this list are accessible to vendor modules.
-2. Google tracks every struct layout using `libabigail` to ensure member byte offsets never change.
-3. Vendor modules are compiled against this stable interface (`Module.symvers`).
-4. Result: Google can release an OTA updating the kernel from version `6.18.2` to `6.18.15` without requiring vendors to recompile their proprietary `.ko` drivers!
+How does Android stabilize the KMI within an ACK branch?
+1. Each ACK KMI branch (e.g., `android16-6.12`, `android17-6.18`) maintains its own set of KMI symbol lists (`TRIM_UNUSED_KSYMS=y` / `UNUSED_KSYMS_WHITELIST` = union of lists). There is **no ABI stability guarantee across different KMI branches**.
+2. AOSP ABI monitoring compares extracted `.stg` representations using **STG (`stgdiff`)** (Android 14+; `libabigail` was used on Android 13 and lower) and enforces `CONFIG_MODVERSIONS` symbol CRCs. On Android 16+, CRCs are computed by **`gendwarfksyms`** (replacing `genksyms`).
+3. Rather than freezing every internal kernel struct, GKI uses padding macros such as `ANDROID_KABI_RESERVE` / `ANDROID_KABI_USE` for selected structs reachable from KMI symbols. After KMI Freeze, existing KMI interfaces cannot break, though **new exported symbols may still be added** without affecting existing ABI.
+4. Result: Core GKI patch updates on the same ACK branch (e.g., `6.18.2` to `6.18.15`) stay compatible with vendor `.ko` drivers built against that branch's `Module.symvers` / ABI.
 </DeepDive>
 
 ---
@@ -206,8 +206,10 @@ Verify that Cuttlefish is running your self-built kernel:
 
 <TestRunner
   title="Verify running kernel version"
-  cmd={`adb shell uname -a
-adb shell cat /proc/version`}
+  commands={[
+    {label: 'Check kernel release', cmd: 'adb shell uname -a'},
+    {label: 'Inspect /proc/version', cmd: 'adb shell cat /proc/version'},
+  ]}
   expect={`Linux localhost 6.18.0-android17-ge3f... #1 SMP PREEMPT ... aarch64 Android
 Linux version 6.18.0-android17-ge3f... (bazel@builder) (Android (12345) clang) ...`}
 />
@@ -226,7 +228,7 @@ Binder is Android's primary Inter-Process Communication system. While it present
     {
       feature: 'Data Copies',
       left: '2 COPIES: User A buffer ──> Kernel buffer ──> User B buffer.',
-      right: '1 COPY: User A buffer ──> Kernel copies directly into User B mmap area!',
+      right: '1 PAYLOAD COPY: User A buffer ──> Kernel copies directly into User B mmap area (control metadata / Parcel serialization still incur small copies).',
     },
     {
       feature: 'Security & Identity',
@@ -243,7 +245,7 @@ Binder is Android's primary Inter-Process Communication system. While it present
 
 ### The Single-Copy Mechanism Explained
 
-How does Binder achieve single-copy transfer?
+How does Binder achieve single-copy payload transfer?
 
 ```text
 Process A (Client)                    Linux Kernel (binder.c)               Process B (Server)
@@ -252,18 +254,18 @@ Process A (Client)                    Linux Kernel (binder.c)               Proc
 │ "GetSensorReading"      │           │                        │           │                         │
 ├─────────────────────────┤           ├────────────────────────┤           ├─────────────────────────┤
 │ ioctl(BINDER_WRITE_READ)│──────────>│ binder_transaction()   │           │ Mapped Receive Buffer   │
-└─────────────────────────┘           │                        │           │ /dev/binder mmap(128KB) │
-                                      │   copy_from_user()     │           │                         │
+└─────────────────────────┘           │                        │           │ /dev/binder mmap        │
+                                      │   copy_from_user()     │           │ (1016 KB on 4 KB pages) │
                                       │   Copies bytes         │──────────>│ [ Payload Data Lands    │
                                       │   directly into        │           │   Here Directly! ]      │
                                       │   Process B's buffer!  │           └─────────────────────────┘
                                       └────────────────────────┘
 ```
 
-1. When Process B (the server) starts up, it opens `/dev/binder` and calls `mmap(NULL, 128*1024, ...)`.
-2. This creates a shared memory region between Process B's user space and the kernel.
-3. When Process A sends an IPC call, the kernel allocates a chunk inside Process B's receive buffer and runs **one single `copy_from_user()`** from Process A's memory straight into Process B's memory.
-4. Process B wakes up and processes the data in-place without copying!
+1. When Process B (the server) starts up, libbinder's `ProcessState` opens `/dev/binder` and maps `BINDER_VM_SIZE = (1 * 1024 * 1024) - sysconf(_SC_PAGE_SIZE) * 2` (**1016 KB** on 4 KB-page systems, per `frameworks/native/libs/binder/ProcessState.cpp`).
+2. This creates a read-only userspace mapping backed by kernel-managed pages shared between Process B and the Binder driver.
+3. When Process A sends an IPC call, the kernel allocates a chunk inside Process B's receive buffer and runs **one `copy_from_user()`** for the transaction payload directly from Process A's memory into Process B's mapped buffer.
+4. Process B reads the payload directly from that buffer without a second kernel-to-user bulk copy (note: Binder control headers and app-level `Parcel` marshaling/unmarshaling still perform small copies).
 
 ### The Wait/Wake Queue in binder.c
 
@@ -291,12 +293,10 @@ When no IPC requests exist, server threads sleep on a Linux **wait queue** (`thr
 
 ---
 
-## Mastery Check
-
----
+## Diagnostics & Gotchas
 
 <DebugToolkit
-  title="Phase 4 Android Kernel & Binder Diagnostic Toolkit"
+  title="Phase 4 Android Kernel & Binder Diagnostic Toolkit (illustrative outputs)"
   tools={[
     {
       name: 'GKI Version & Config Verification',
@@ -348,9 +348,9 @@ CONFIG_VIRTIO_PCI=y`,
       fix: 'Recompile the out-of-tree vendor module against the exact dist/Module.symvers artifact exported by your GKI build.',
     },
     {
-      name: 'The 1 MB Binder Buffer Overflow (TransactionTooLargeException)',
+      name: 'The ~1 MB Binder Buffer Pool Exhaustion (TransactionTooLargeException)',
       symptom: 'An app crashes or native IPC fails with "BR_FAILED_REPLY" or Java "TransactionTooLargeException: data parcel size 1572864 bytes".',
-      cause: 'Every Android process has a shared Binder buffer pool of exactly 1 MB (shared among all active transactions in that process). Sending a large camera frame, raw audio buffer, or file payload over Binder exhausts this pool.',
+      cause: 'With libbinder\'s default mapping, each process has a shared Binder receive pool of BINDER_VM_SIZE = (1 MB - 2 * PAGE_SIZE) — 1016 KB on 4 KB pages — shared across all active transactions (with async oneway transactions capped at half the pool). Fragmentation and concurrent calls shrink available space even further.',
       fix: 'Never pass large binary payloads inline over Binder parcels. Allocate an android.os.SharedMemory (Ashmem/memfd) buffer or GraphicBuffer and pass only the file descriptor across Binder.',
     },
     {
@@ -407,31 +407,40 @@ CONFIG_VIRTIO_PCI=y`,
 />
 
 <TrialErrorLab
-  title="Hands-on Lab: Trigger and Diagnose a Binder 1 MB Buffer Overflow"
-  goal="Intentionally exceed the Binder transaction buffer limit, inspect the exact kernel error response, and learn the architectural solution."
-  experiment={`Run a one-line Python script inside the Android Cuttlefish shell to attempt a 2 MB Binder transaction:
+  title="Hands-on Lab: Trigger and Diagnose Binder Buffer Pool Exhaustion"
+  goal="Exceed the Binder transaction buffer pool from inside a real client/server Parcel call, observe the kernel error response, and apply SharedMemory/memfd instead."
+  experiment={`Why NOT use adb shell am broadcast --es large_payload "$(head -c 2000000 ...)"?
+Two bugs stop that shell trick from ever testing Binder:
+1. If python3 is present, a no-op python3 -c '...' exits 0 so the || fallback never runs.
+2. On Linux, execve() limits a single argv string to MAX_ARG_STRLEN (PAGE_SIZE * 32 = 128 KiB on 4 KB pages), so the shell fails with "Argument list too long" (E2BIG) before am even starts.
 
-adb shell "python3 -c '
-# Or via standard Android am command passing oversized byte extras:
-' 2>/dev/null || am broadcast -a test.OVERFLOW --es large_payload \\"$(head -c 2000000 < /dev/zero | tr '\\0' 'A')\\""
+Instead, send an oversized byte[] inside an app or instrumentation test calling your own AIDL/Binder service:
 
-Observe the crash in logcat:
+// Inside a test app / androidTest calling an AIDL service:
+byte[] oversized = new byte[1_500_000]; // 1.5 MB inline payload
+service.sendBytes(oversized);
+
+Then inspect the crash/exception in logcat:
 adb logcat -b crash -d`}
-  expectedError={`FATAL EXCEPTION: main
-Process: com.android.systemui, PID: 1820
-android.os.TransactionTooLargeException: data parcel size 2000104 bytes
+  expectedError={`// Illustrative output (author-run pending on Cuttlefish):
+android.os.TransactionTooLargeException: data parcel size 1500104 bytes
 	at android.os.BinderProxy.transactNative(Native Method)
 	at android.os.BinderProxy.transact(BinderProxy.java:684)`}
-  diagnosis="In drivers/android/binder.c, the kernel allocates memory for incoming transactions from a pre-mapped buffer pool capped at 1 MB for all synchronous transactions (and only 512 KB for async oneway transactions). When the parcel exceeds available contiguous buffer space, binder_alloc_new_buf() fails with -ENOMEM, causing the kernel to return BR_FAILED_REPLY, which the ART runtime throws as TransactionTooLargeException."
-  fix={`For payloads larger than 50-100 KB, never send raw bytes over Binder.
-Instead, use an Ashmem or SharedMemory file descriptor:
+  diagnosis="With libbinder's default mapping (ProcessState.cpp), BINDER_VM_SIZE is (1 MB - 2 * PAGE_SIZE) — 1016 KB on 4 KB-page systems. This is a single shared receive buffer pool per process, not separate 1 MB + 512 KB pools. In kernel binder_alloc.c, async (oneway) transactions are capped at alloc->free_async_space = alloc->buffer_size / 2 (~508 KB on 4 KB pages), and concurrent transactions plus fragmentation further reduce available space. When binder_alloc_new_buf() cannot reserve enough contiguous space, it fails with -ENOSPC/-ENOMEM and surfaces BR_FAILED_REPLY / TransactionTooLargeException."
+  fix={`For payloads larger than ~50-100 KB (or anything unbounded), never send raw bytes inline over Binder.
+Allocate SharedMemory (memfd/ashmem) and pass only the file descriptor across Binder:
 
 // In Java:
-SharedMemory memory = SharedMemory.create("large_buffer", 2000000);
-ByteBuffer buffer = memory.mapReadWrite();
-buffer.put(myLargeByteArray);
-// Pass the SharedMemory object across Binder: only the file descriptor is copied!
-service.transferBuffer(memory);`}
+try (SharedMemory memory = SharedMemory.create("large_buffer", 2_000_000)) {
+    ByteBuffer buffer = memory.mapReadWrite();
+    try {
+        buffer.put(myLargeByteArray);
+    } finally {
+        SharedMemory.unmap(buffer);
+    }
+    // Pass the SharedMemory object across Binder: only the file descriptor is transferred.
+    service.transferBuffer(memory);
+}`}
 />
 
 ## Reward
