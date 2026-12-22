@@ -370,10 +370,10 @@ CONFIG_VIRTIO_PCI=y`,
   quiz={{
     question: 'How does the Binder driver achieve high-performance 1-copy IPC?',
     options: [
-      'By bypassing the Linux kernel and writing directly to CPU registers.',
-      'By converting all arguments into Base64 strings.',
-      'The receiving process mmaps /dev/binder into its address space; the kernel copies data directly from the sender into this mapped buffer.',
-      'By disabling SELinux checks during transaction calls.',
+      'By pinning processes on one core to pass data in registers.',
+      'By serializing arguments into POSIX shared memory buffers.',
+      'The receiver mmaps /dev/binder, so the kernel copies sender data straight into it.',
+      'By bypassing SELinux MAC verification on trusted IPC transactions whenever both endpoints live inside /system/bin.',
 ],
     answer: 2,
     explain:
@@ -385,10 +385,10 @@ CONFIG_VIRTIO_PCI=y`,
   quiz={{
     question: 'What is the purpose of the Kernel Module Interface (KMI)?',
     options: [
-      'It allows apps to execute root commands without permissions.',
-      'It compiles Java code directly into Linux kernel drivers.',
-      'It replaces device tree files on Pixel devices.',
-      'It defines an ABI-stable subset of kernel symbols so vendor hardware drivers can load across kernel updates without breaking.',
+      'It lets privileged apps invoke kernel helpers via ioctl.',
+      'It compiles AIDL HALs straight into loadable kernel modules.',
+      'It replaces Device Tree blobs with a vendor JSON file.',
+      'It freezes a stable subset of kernel symbols for vendor modules.',
 ],
     answer: 3,
     explain:

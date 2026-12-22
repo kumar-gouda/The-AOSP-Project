@@ -47,6 +47,39 @@ jobs:
       - name: Validate competency map
         run: node -e "import('./data/load-competency-map.mjs').then(m => { const r = m.loadCompetencyMap(); console.log('competency map OK:', JSON.stringify(r.stats)); }).catch(e => { console.error(e.message); process.exit(1); })"
 
+      - name: Check MDX components, SVGs, and quiz balance
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, xml.etree.ElementTree as ET, sys
+          docs = sorted(pathlib.Path('docs').glob('*.mdx'))
+          errors = []
+          longest = 0
+          total = 0
+          for d in docs:
+              text = d.read_text(encoding='utf-8')
+              for m in re.finditer(r'<DidYouKnow\b[^>]*\b(fact|engineeringReason|realDeviceContext)=', text):
+                  errors.append(f'{d}: DidYouKnow uses ignored prop {m.group(1)}')
+              for m in re.finditer(r'quiz=\{\{(.*?)\}\}', text, re.S):
+                  om = re.search(r'options:\s*\[(.*?)\]\s*,\s*answer:\s*(\d+)', m.group(1), re.S)
+                  if not om:
+                      errors.append(f'{d}: unparsed quiz')
+                      continue
+                  opts = re.findall(r"'([^']*)'", om.group(1))
+                  ans = int(om.group(2))
+                  lens = [len(o) for o in opts]
+                  total += 1
+                  if lens[ans] == max(lens):
+                      longest += 1
+          for svg in pathlib.Path('static/img').glob('*.svg'):
+              ET.parse(svg)
+          if total > 0 and longest / total > 0.5:
+              errors.append(f'Quiz length bias: {longest}/{total} correct answers are longest')
+          if errors:
+              print('\n'.join(errors), file=sys.stderr)
+              sys.exit(1)
+          print(f'Content checks OK: {len(docs)} MDX docs, {total} quizzes ({longest} longest)')
+          PY
+
       - name: Build site (broken links are errors)
         env:
           STRICT_LINKS: '1'

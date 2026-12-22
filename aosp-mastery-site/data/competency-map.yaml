@@ -348,6 +348,24 @@ phases:
         masteredWhen: a patch passes a real reviewer's checklist
         tier: Architect
 
+  - id: tb.hmi
+    docId: track-b-hmi-systemui
+    title: "Track B: AAOS HMI, RRO & Scalable UI"
+    subtitle: Distraction-optimized CarPropertyManager client, RRO theming, Scalable UI panels
+    track: hmi
+    hours: 4
+    xp: 400
+    difficulty: Intermediate
+    spinePhase: "B"
+    competencies:
+      - id: tb.hmi-app
+        title: AAOS HMI client and RRO theming
+        proves: [distractionOptimized, CarPropertyManager, runtime-resource-overlay, scalable-ui]
+        artifact: "labs/tracks/track-b-hmi-systemui"
+        testing: cmd car_service inject-vhal-event and cmd overlay enable/disable
+        masteredWhen: CabinSenseActivity updates live from 0x21400101 and re-skins cleanly via RRO
+        tier: Engineer
+
   - id: p15.capstone
     docId: phase-15-capstone
     title: "Capstone: CabinSense AAOS Vertical Slice"

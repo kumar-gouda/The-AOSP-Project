@@ -428,10 +428,6 @@ Add this stanza to your device's `/vendor/etc/vintf/manifest.xml`:
     <hal format="aidl">
         <name>android.hardware.foo</name>
         <version>1</version>
-        <interface>
-            <name>IFoo</name>
-            <instance>default</instance>
-        </interface>
         <fqname>IFoo/default</fqname>
     </hal>
 </manifest>
@@ -646,10 +642,10 @@ All tests passed!`}
   quiz={{
     question: 'Why does AOSP require AIDL HALs to use @VintfStability instead of standard framework AIDL?',
     options: [
-      'Because framework AIDL is written in Python, while HALs require C++.',
-      'Because @VintfStability disables all SELinux checks.',
-      'Because @VintfStability enforces API versioning and hash checking, ensuring the framework and vendor partitions can be updated independently without binary incompatibility.',
-      'Because non-VINTF AIDL interfaces cannot transmit integers.',
+      'Framework AIDL omits the NDK C++ backend needed by HALs.',
+      'Because @VintfStability automatically exempts vendor HAL processes from SELinux domain transitions and VINTF matrix boot checks.',
+      'It enforces frozen API versions and hashes across the Treble boundary.',
+      'Because non-VINTF AIDL interfaces serialize all parameters into JSON parcels that cannot cross the /dev/vndbinder boundary.',
 ],
     answer: 2,
     explain:

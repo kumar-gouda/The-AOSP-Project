@@ -445,10 +445,10 @@ crw-rw---- 1 root system 242, 0 Jan 15 10:30 /dev/foo_sensor`,
   quiz={{
     question: 'Why does the Linux kernel forbid directly dereferencing a `char __user *buf` pointer in kernel space?',
     options: [
-      'Because C does not support pointer arithmetic in kernel space.',
-      'Because user pointers are encrypted with AES.',
-      'Because kernel memory is always read-only.',
-      'Because the user pointer may reside in invalid or unmapped virtual memory, or may belong to a malicious process attempting to exploit Supervisor Mode Access Prevention (SMAP), causing a fatal kernel panic.',
+      'Kernel file_operations handlers forbid C pointer arithmetic.',
+      'Because modern ARM64 kernels tag and encrypt all userspace virtual addresses with hardware keys before entering syscall handlers.',
+      'Because driver memory allocated via devm_kzalloc() is permanently mapped read-only to prevent DMA corruption from peripherals.',
+      'User pointers may be unmapped or malicious, risking panics or SMAP faults.',
 ],
     answer: 3,
     explain:

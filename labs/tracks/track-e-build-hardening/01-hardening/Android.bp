@@ -10,6 +10,8 @@ cc_binary {
         "-Werror",
         "-D_FORTIFY_SOURCE=2",
         "-fstack-protector-strong",
+        // Clang exposes no __has_feature(cfi) preprocessor macro; keep in sync with sanitize.cfi.
+        "-DCABINSENSE_CFI_CONFIGURED=1",
     ],
     sanitize: {
         cfi: true,

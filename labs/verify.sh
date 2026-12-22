@@ -120,6 +120,7 @@ MODULES=(
   "core/c01-env-and-cuttlefish/verify_env.sh"
   "core/c02-cpp17-core/CMakeLists.txt"
   "core/c02-cpp17-core/CMakePresets.json"
+  "core/c02-cpp17-core/Android.bp"
   "core/c02-cpp17-core/include/ring_buffer.hpp"
   "core/c02-cpp17-core/include/listener_registry.hpp"
   "core/c02-cpp17-core/tests/test_ring_buffer.cpp"
@@ -140,6 +141,8 @@ MODULES=(
   "core/c06-selinux-essentials/README.md"
   "core/c06-selinux-essentials/coredomain_daemon/my_daemon.te"
   "core/c06-selinux-essentials/coredomain_daemon/file_contexts"
+  "core/c06-selinux-essentials/public/hal_cabinsense.te"
+  "core/c06-selinux-essentials/private/carservice_app.te"
   "core/c06-selinux-essentials/vendor_hal/hal_cabinsense_default.te"
   "core/c06-selinux-essentials/vendor_hal/service_contexts"
   "core/c06-selinux-essentials/vendor_hal/file_contexts"
@@ -158,6 +161,7 @@ MODULES=(
   "tracks/track-a-framework-middleware/host-core/README.md"
   "tracks/track-a-framework-middleware/host-core/CMakeLists.txt"
   "tracks/track-a-framework-middleware/host-core/CMakePresets.json"
+  "tracks/track-a-framework-middleware/host-core/Android.bp"
   "tracks/track-a-framework-middleware/host-core/include/vhal_property_ids.hpp"
   "tracks/track-a-framework-middleware/host-core/include/cabinsense_engine.hpp"
   "tracks/track-a-framework-middleware/host-core/tests/test_cabinsense_engine.cpp"
@@ -294,12 +298,89 @@ if [[ $DRY_RUN -eq 0 ]]; then
         log_fail "02-gki" "Python syntax error"
       fi
       if "$PY" -B "$SCRIPT_DIR/tracks/track-c-bsp-kernel/02-gki/gki_abi_checker.py" --self-test >/dev/null 2>&1; then
-        log_pass "02-gki gki_abi_checker.py --self-test passed (real CRC diffs)"
+        log_pass "02-gki gki_abi_checker.py --self-test passed (real CRC diffs + empty baseline check)"
       else
         log_fail "02-gki" "gki_abi_checker.py --self-test failed"
       fi
+      # Confirm empty baseline exits non-zero (code 2)
+      EMPTY_BASE="$(mktemp)"
+      CAND_SYMV="$(mktemp)"
+      echo "0x12345678	kmalloc	vmlinux	EXPORT_SYMBOL" > "$CAND_SYMV"
+      "$PY" -B "$SCRIPT_DIR/tracks/track-c-bsp-kernel/02-gki/gki_abi_checker.py" "$EMPTY_BASE" "$CAND_SYMV" >/dev/null 2>&1
+      EMPTY_RC=$?
+      rm -f "$EMPTY_BASE" "$CAND_SYMV"
+      if [[ $EMPTY_RC -ne 0 ]]; then
+        log_pass "02-gki gki_abi_checker.py rejects empty baseline (exit $EMPTY_RC)"
+      else
+        log_fail "02-gki" "gki_abi_checker.py passed an empty baseline"
+      fi
     else
       echo -e "  [${YELLOW}SKIP${NC}] No working Python interpreter found. Skipping 02-gki syntax check."
+    fi
+  fi
+
+  # Step 4: Real static / contract checks across Android.bp, XML, JSON, SELinux, and HAL
+  log_info "Step 4: Running Android.bp, XML, JSON, SELinux, and HAL contract checks..."
+
+  if [[ "$SCOPE" == "all" ]]; then
+    # Reject '..' in Android.bp local_include_dirs (forbidden by Soong)
+    if grep -rnE 'local_include_dirs|export_include_dirs' "$SCRIPT_DIR" --include='Android.bp' -A 5 | grep -q '\.\.'; then
+      log_fail "Soong Android.bp" "Found forbidden '..' path in include_dirs"
+    else
+      log_pass "Soong Android.bp: no forbidden '..' include paths"
+    fi
+
+    # Parse all XML and JSON lab assets with Python
+    PY_CHECK=""
+    for candidate in python3 python; do
+      if command -v "$candidate" >/dev/null 2>&1 && "$candidate" --version >/dev/null 2>&1; then
+        PY_CHECK="$candidate"
+        break
+      fi
+    done
+    if [[ -n "$PY_CHECK" ]]; then
+      if "$PY_CHECK" -B -c "
+import glob, json, sys, xml.etree.ElementTree as ET
+root = sys.argv[1]
+for p in glob.glob(root + '/**/*.xml', recursive=True):
+    ET.parse(p)
+for p in glob.glob(root + '/**/*.json', recursive=True):
+    json.load(open(p, encoding='utf-8'))
+" "$SCRIPT_DIR" 2>/dev/null; then
+        log_pass "All lab XML and JSON files parse cleanly"
+      else
+        log_fail "XML/JSON parse" "One or more lab XML/JSON files failed to parse"
+      fi
+    fi
+
+    # Verify SELinux public/private/vendor declarations are uncommented
+    if grep -qE '^[[:space:]]*hal_attribute\(cabinsense\)' "$SCRIPT_DIR/core/c06-selinux-essentials/public/hal_cabinsense.te" && \
+       grep -qE '^[[:space:]]*type[[:space:]]+hal_cabinsense_service' "$SCRIPT_DIR/core/c06-selinux-essentials/public/hal_cabinsense.te" && \
+       grep -qE '^[[:space:]]*hal_client_domain\(' "$SCRIPT_DIR/core/c06-selinux-essentials/private/carservice_app.te"; then
+      log_pass "SELinux split: public attributes/types and private hal_client_domain active"
+    else
+      log_fail "SELinux split" "Missing uncommented hal_attribute, service type, or hal_client_domain"
+    fi
+
+    # Verify AAOS HMI marks distractionOptimized=true
+    if grep -q 'android:name="distractionOptimized"' "$SCRIPT_DIR/tracks/track-b-hmi-systemui/01-hmi-app/AndroidManifest.xml"; then
+      log_pass "Track B HMI: distractionOptimized declared in AndroidManifest.xml"
+    else
+      log_fail "Track B HMI" "Missing distractionOptimized metadata in AndroidManifest.xml"
+    fi
+
+    # Verify CabinSense.cpp does not manually delete cookie after linkToDeath failure
+    if awk '/AIBinder_linkToDeath/,/m_callbacks\.push_back/' "$SCRIPT_DIR/tracks/track-a-framework-middleware/01-aidl-hal/src/CabinSense.cpp" | grep -qE '^[[:space:]]*delete[[:space:]]+cookie;'; then
+      log_fail "HAL double-free" "CabinSense.cpp still deletes cookie after AIBinder_linkToDeath error"
+    else
+      log_pass "HAL death cookie: no manual delete on AIBinder_linkToDeath error"
+    fi
+
+    # Verify hardening target no longer uses broken __has_feature(cfi) in code
+    if grep -vE '^[[:space:]]*//' "$SCRIPT_DIR/tracks/track-e-build-hardening/01-hardening/src/sandbox_test.cpp" | grep -q '__has_feature(cfi)'; then
+      log_fail "Track E CFI" "sandbox_test.cpp still uses broken __has_feature(cfi)"
+    else
+      log_pass "Track E CFI: does not rely on broken __has_feature(cfi)"
     fi
   fi
 fi

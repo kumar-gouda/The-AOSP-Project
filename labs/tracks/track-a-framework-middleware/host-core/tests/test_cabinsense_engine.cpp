@@ -141,3 +141,31 @@ TEST(CabinSenseHostCoreTest, ConcurrentIngestReadAndSubscribe) {
     EXPECT_EQ(engine.listenerCount(), std::size_t{0});
     EXPECT_TRUE(engine.latestAlertLevel().has_value());
 }
+
+TEST(CabinSenseHostCoreTest, IngestAfterStopPreservesBufferedSamples) {
+    auto store = std::make_shared<MockVehiclePropertyStore>();
+    CabinSenseEngine engine(store, 4U);
+
+    engine.ingestSample(TelemetrySample{1U, 0, 25.0f, 10.0f});
+    engine.ingestSample(TelemetrySample{2U, 0, 26.0f, 20.0f});
+    engine.ingestSample(TelemetrySample{3U, 0, 27.0f, 30.0f});
+    ASSERT_EQ(engine.bufferedCount(), std::size_t{3});
+
+    engine.stop();
+    EXPECT_EQ(engine.bufferedCount(), std::size_t{3});
+
+    (void)engine.ingestSample(TelemetrySample{4U, 0, 28.0f, 40.0f});
+    (void)engine.ingestSample(TelemetrySample{5U, 0, 29.0f, 50.0f});
+    (void)engine.ingestSample(TelemetrySample{6U, 0, 30.0f, 60.0f});
+    EXPECT_EQ(engine.bufferedCount(), std::size_t{3});
+
+    const auto s1 = engine.drainSample();
+    const auto s2 = engine.drainSample();
+    const auto s3 = engine.drainSample();
+    ASSERT_TRUE(s1.has_value());
+    ASSERT_TRUE(s2.has_value());
+    ASSERT_TRUE(s3.has_value());
+    EXPECT_EQ(s1->timestamp_ms, 1U);
+    EXPECT_EQ(s2->timestamp_ms, 2U);
+    EXPECT_EQ(s3->timestamp_ms, 3U);
+}

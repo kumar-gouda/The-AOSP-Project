@@ -51,12 +51,17 @@ public:
         }
         JNIEnv* env = nullptr;
         bool attached = false;
-        if (g_jvm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6) == JNI_EDETACHED) {
+        const jint get_env_status =
+            g_jvm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6);
+        if (get_env_status == JNI_EDETACHED) {
             if (g_jvm->AttachCurrentThread(&env, nullptr) != JNI_OK) {
                 LOG(ERROR) << "CabinSenseJNI: failed to attach thread for DeleteGlobalRef";
                 return;
             }
             attached = true;
+        } else if (get_env_status != JNI_OK) {
+            LOG(ERROR) << "CabinSenseJNI: GetEnv failed in destructor: " << get_env_status;
+            return;
         }
         env->DeleteGlobalRef(m_global_listener);
         m_global_listener = nullptr;

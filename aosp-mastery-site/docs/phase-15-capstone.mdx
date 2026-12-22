@@ -101,12 +101,13 @@ The Capstone synthesizes every discipline mastered across the curriculum:
   ]}
 />
 
-<DidYouKnow
-  title="How Google Ships Commercial Android Milestones (From Platform Freeze to Retail Release)"
-  fact="Before any new Android version reaches public devices, it must pass over 4.5 million automated test cases in the official Compatibility Test Suite (CTS), Vendor Test Suite (VTS), and Generic System Image (GSI) verification runs across thousands of hardware permutations."
-  engineeringReason="Google strictly decouples the platform operating system from vendor silicon via Project Treble. A retail phone must be able to boot pure AOSP (Generic System Image - GSI) on top of the vendor's OEM partition without a single kernel panic or HAL breakdown. If a single CTS/VTS test fails without an approved Google waiver, the device is legally barred from shipping with Google Mobile Services (GMS - Google Play Store, Maps, Gmail)."
-  realDeviceContext="Your Capstone project directly mimics this tier-1 industry standard: you build an end-to-end vertical slice, compile both system and vendor partitions, enforce SELinux in Enforcing mode, and verify that automated CTS and VTS suites pass with zero manual intervention."
-/>
+<DidYouKnow title="How Google Ships Commercial Android Milestones (From Platform Freeze to Retail Release)">
+  Before any new Android version reaches public devices, it must pass over 4.5 million automated test cases in the official Compatibility Test Suite (CTS), Vendor Test Suite (VTS), and Generic System Image (GSI) verification runs across thousands of hardware permutations.
+  <br /><br />
+  <strong>Engineering reason:</strong> Google decouples the platform OS from vendor silicon via Project Treble. A retail phone must boot pure AOSP (GSI) on top of the vendor&rsquo;s OEM partition without a kernel panic or HAL breakdown. Failing a CTS/VTS test without an approved waiver blocks shipping with Google Mobile Services (GMS).
+  <br /><br />
+  <strong>Real-device context:</strong> Your Capstone directly mirrors this industry bar: build an end-to-end vertical slice, compile both system and vendor partitions, run SELinux in <code>Enforcing</code> mode, and verify automated CTS/VTS suites pass with zero manual intervention.
+</DidYouKnow>
 
 ---
 
@@ -385,10 +386,10 @@ aosp-mastery-spine/
   quiz={{
     question: 'Why does the AOSP Mastery curriculum strictly mandate that the Capstone is reviewer-graded rather than self-graded?',
     options: [
-      'Because self-grading websites are too expensive to host.',
-      'Because in platform systems engineering, an unverified self-assessment proves nothing; real engineering credibility comes from public, reproducible code that an independent expert can compile, boot, and verify against industry test suites.',
-      'Because Google requires all AOSP developers to take a multiple-choice quiz.',
-      'Because Git does not allow self-grading.',
+      'Because browser-based grading sandboxes cannot spin up Cuttlefish KVM instances cheaply enough to host automated CTS/VTS runs.',
+      'Real credibility requires public, reproducible code verified by others with CTS/VTS.',
+      'Because Google mandates an accredited online multiple-choice exam before granting contributor access to android-review.googlesource.com.',
+      'Because Git commit signing only renders the GitHub Verified badge when an external reviewer merges a pull request on a public fork.',
 ],
     answer: 1,
     explain:

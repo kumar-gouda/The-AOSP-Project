@@ -104,12 +104,13 @@ AOSP does not use GitHub Pull Requests. It uses **Gerrit Code Review**, a patch-
   ]}
 />
 
-<DidYouKnow
-  title="Why Google Built TreeHugger and Banned Merge Commits in AOSP"
-  fact="Android has over 1,000 separate Git repositories connected by the repo tool. If developers pushed merge commits, the commit history across 1,000 repositories would turn into a tangled, un-bisectable 'railroad track' nightmare. Gerrit enforces strict linear rebasing so every commit can be cherry-picked, bisected, or reverted in isolation."
-  engineeringReason="Google created 'TreeHugger'—an automated verification bot running on massive Google Borg/GKE clusters. When you run `repo upload`, TreeHugger spins up headless Cuttlefish virtual devices, applies your patch set, compiles the targeted modules, and runs CTS/VTS regression suites before any human lead engineer spends time reviewing it. If TreeHugger detects a build break or test regression, it automatically casts a 'Verified -1' vote and rejects your patch."
-  realDeviceContext="Because AOSP is pulled down by hundreds of OEMs (Samsung, Xiaomi, Motorola, Sony), an unvetted regression in frameworks/base or bionic would break nightly builds worldwide within hours. The combination of Gerrit Change-Ids, TreeHugger pre-submit testing, and linear git history is what keeps a 250-million-line codebase stable."
-/>
+<DidYouKnow title="Why Google Built TreeHugger and Banned Merge Commits in AOSP">
+  Android has over 1,000 separate Git repositories connected by the <code>repo</code> tool. If developers pushed merge commits, the commit history across 1,000 repositories would turn into a tangled, un-bisectable &ldquo;railroad track&rdquo; nightmare. Gerrit enforces strict linear rebasing so every commit can be cherry-picked, bisected, or reverted in isolation.
+  <br /><br />
+  <strong>Engineering reason:</strong> Google created <strong>TreeHugger</strong> — an automated verification bot running on Google clusters. When you run <code>repo upload</code>, TreeHugger spins up headless Cuttlefish virtual devices, applies your patch set, compiles the targeted modules, and runs CTS/VTS regression suites before any human maintainer spends time reviewing it. A build break or test regression automatically triggers a <code>Verified -1</code> vote.
+  <br /><br />
+  <strong>Real-device context:</strong> Because AOSP is pulled by hundreds of OEMs, an unvetted regression in <code>frameworks/base</code> or <code>bionic</code> would break nightly builds worldwide within hours. Change-Ids, TreeHugger pre-submit testing, and linear Git history keep a 250-million-line codebase stable.
+</DidYouKnow>
 
 ---
 
@@ -366,10 +367,10 @@ Run this self-review checklist before typing `repo upload`:
   quiz={{
     question: 'When a Gerrit reviewer asks you to make changes to your patch, what is the correct Git procedure?',
     options: [
-      'Modify the files, stage them with git add, run git commit --amend to update the commit while preserving the Change-Id, and run repo upload . again to create a new Patch Set.',
-      'Create a second commit titled "fix review comments" and push to the branch.',
-      'Close the Gerrit change and open a new one.',
-      'Delete the local repository and clone again.',
+      'Stage fixes, run git commit --amend (keeping Change-Id), and repo upload . again.',
+      'Create a follow-up commit titled "fix review comments" on the same topic branch and push both commits together via repo upload.',
+      'Abandon the existing Gerrit change, run git reset --soft to drop the old Change-Id, and upload a brand-new review thread.',
+      'Delete the local repo project directory, run repo sync --force-sync, re-apply your diff manually, and submit a merge commit.',
 ],
     answer: 0,
     explain:

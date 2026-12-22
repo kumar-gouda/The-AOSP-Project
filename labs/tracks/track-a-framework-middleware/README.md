@@ -8,18 +8,18 @@ End-to-end automotive vertical slice built on top of [`../../core/`](../../core/
 ## Architecture Stack
 
 ```text
-[ Track B HMI / RRO ]        -> AAOS Client subscribing via CarPropertyManager
+[ Track B HMI / RRO ]        -> AAOS Client subscribing via CarPropertyManager (distractionOptimized)
           │
-[ 04-car-service ]           -> CabinSenseService.java (direct Java AIDL stub + CarPropertyManager)
+[ 04-car-service ]           -> CabinSenseService.java (CarService layer / carservice_app; HAL <-> VHAL + linkToDeath reconnect)
           │  (Direct Binder via generated Java AIDL stub — NOT JNI)
-[ 01-aidl-hal ]              -> @VintfStability NDK AIDL HAL (oneway callback, linkToDeath, dump)
+[ 01-aidl-hal ]              -> @VintfStability NDK AIDL HAL (oneway callback, linkToDeath, ordered dispatch, dump)
 [ 03-aaos-vhal ]             -> DefaultVehicleHal + FakeVehicleHardware (0x21400101)
           │
-[ 02-jni-bridge ]            -> libcabinsense_jni wrapping native C++17 CabinSenseEngine (NOT HAL IPC)
+[ 02-jni-bridge ]            -> Standalone libcabinsense_jni example wrapping native C++17 CabinSenseEngine (NOT HAL IPC)
           │
-[ host-core ]                -> Host-first C++17 GTest harness reusing Core c02 primitives
+[ host-core ]                -> Host-first C++17 GTest harness reusing Core c02 primitives (exported via cc_library_headers)
           │
-[ SELinux (from Core c06) ]  -> service_contexts + hal_service_type + hal_server_domain
+[ SELinux (from Core c06) ]  -> public/hal_cabinsense.te + private/carservice_app.te + vendor_hal/
                                 (NO vendor_service_contexts; NO vndservice_contexts)
 ```
 
@@ -28,10 +28,10 @@ End-to-end automotive vertical slice built on top of [`../../core/`](../../core/
 | Module | Status | Scope |
 | :--- | :--- | :--- |
 | `host-core/` | Implemented (Step 5) | Host-first `CabinSenseEngine` + `MockVehiclePropertyStore` + GTest (ASan/UBSan & TSan) |
-| `01-aidl-hal/` | Implemented (Step 6) | `@VintfStability` NDK AIDL HAL, `.rc`, VINTF XML, `AIBinder_DeathRecipient` + `setOnUnlinked`, `dump(fd)` |
-| `02-jni-bridge/` | Implemented (Step 6) | JNI wrapper around native C++17 `CabinSenseEngine` (`AttachCurrentThread`, `NewGlobalRef`, deadlock-free join) |
+| `01-aidl-hal/` | Implemented (Step 6) | `@VintfStability` NDK AIDL HAL, `.rc`, VINTF XML, `AIBinder_DeathRecipient` + `setOnUnlinked`, ordered dispatch, `dump(fd)` |
+| `02-jni-bridge/` | Implemented (Step 6) | Standalone JNI example wrapping native C++17 `CabinSenseEngine` (`AttachCurrentThread`, `NewGlobalRef`, deadlock-free join) |
 | `03-aaos-vhal/` | Implemented (Step 6) | `CabinSenseProperties.json` (`0x21400101` / `557842689`) + `FakeVehicleHardware` verification guide |
-| `04-car-service/` | Implemented (Step 6) | `CabinSenseService.java` (direct Java AIDL stub + `CarPropertyManager` + `clearCallingIdentity`) |
+| `04-car-service/` | Implemented (Step 6) | `CabinSenseService.java` (`CarService` layer, direct Java AIDL stub, HAL→VHAL propagation, `linkToDeath` reconnect) |
 
 ## Verification Gate (Linux KVM AOSP Host)
 

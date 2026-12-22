@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 310" role="img" aria-label="CabinSense end-to-end AAOS architecture diagram">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+    </marker>
+    <marker id="arrow-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="880" height="310" rx="12" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="440" y="30" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="700" fill="#0f172a">
+    CabinSense End-to-End AAOS Data Flow (HAL ↔ CarService ↔ VHAL → HMI)
+  </text>
+
+  <!-- Track B HMI -->
+  <rect x="30" y="65" width="210" height="95" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <text x="135" y="90" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="#1e3a8a">Track B: HMI App</text>
+  <text x="135" y="110" text-anchor="middle" font-family="monospace" font-size="11" fill="#1e40af">CabinSenseActivity</text>
+  <text x="135" y="128" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" fill="#334155">distractionOptimized=true</text>
+  <text x="135" y="146" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" fill="#475569">RRO Theme + Scalable UI</text>
+
+  <!-- CarService Bridge -->
+  <rect x="335" y="65" width="225" height="95" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+  <text x="447" y="90" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="#065f46">CarService Layer</text>
+  <text x="447" y="110" text-anchor="middle" font-family="monospace" font-size="11" fill="#047857">CabinSenseService</text>
+  <text x="447" y="128" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" fill="#334155">Domain: carservice_app</text>
+  <text x="447" y="146" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" fill="#475569">linkToDeath + backoff reconnect</text>
+
+  <!-- Vendor AIDL HAL -->
+  <rect x="650" y="65" width="200" height="95" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+  <text x="750" y="90" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="#92400e">Vendor AIDL HAL</text>
+  <text x="750" y="110" text-anchor="middle" font-family="monospace" font-size="11" fill="#b45309">ICabinSense/default</text>
+  <text x="750" y="128" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" fill="#334155">@VintfStability · NDK</text>
+  <text x="750" y="146" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" fill="#475569">ordered oneway callbacks</text>
+
+  <!-- AAOS VHAL -->
+  <rect x="180" y="205" width="265" height="80" rx="10" fill="#f3e8ff" stroke="#7c3aed" stroke-width="2"/>
+  <text x="312" y="230" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="#5b21b6">AAOS Vehicle HAL (VHAL)</text>
+  <text x="312" y="249" text-anchor="middle" font-family="monospace" font-size="11" fill="#6d28d9">VENDOR_DRIVER_ALERT_LEVEL</text>
+  <text x="312" y="267" text-anchor="middle" font-family="monospace" font-size="11" fill="#475569">0x21400101 (INT32 · GLOBAL · ON_CHANGE)</text>
+
+  <!-- Standalone JNI / Host Core -->
+  <rect x="520" y="205" width="330" height="80" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <text x="685" y="230" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="700" fill="#334155">Standalone Native Lib Example (Not HAL IPC)</text>
+  <text x="685" y="249" text-anchor="middle" font-family="monospace" font-size="11" fill="#475569">CabinSenseNativeBridge → libcabinsense_jni</text>
+  <text x="685" y="267" text-anchor="middle" font-family="monospace" font-size="11" fill="#64748b">CabinSenseEngine + RingBuffer (cc_library_headers)</text>
+
+  <!-- Arrows -->
+  <line x1="650" y1="102" x2="564" y2="102" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="607" y="94" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10" fill="#1e40af">onAlertChanged</text>
+
+  <line x1="560" y1="126" x2="646" y2="126" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="605" y="142" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10" fill="#1e40af">Java AIDL stub</text>
+
+  <line x1="400" y1="160" x2="355" y2="202" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="415" y="186" text-anchor="start" font-family="system-ui, sans-serif" font-size="10" fill="#1e40af">setIntProperty</text>
+
+  <line x1="255" y1="205" x2="180" y2="162" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="172" y="191" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10" fill="#1e40af">CarPropertyManager</text>
+
+  <line x1="685" y1="205" x2="685" y2="164" stroke="#64748b" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#arrow-muted)"/>
+  <text x="748" y="186" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10" fill="#64748b">shared engine headers</text>
+</svg>

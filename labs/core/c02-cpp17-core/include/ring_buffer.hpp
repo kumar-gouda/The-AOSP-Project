@@ -105,6 +105,31 @@ public:
     }
 
     /**
+     * @brief Non-blocking push that evicts the oldest item when full.
+     *
+     * Unlike calling push() followed by pop()+push(), this executes atomically
+     * under m_mutex and never discards buffered items when stopped or zero-capacity.
+     * @return true if stored, false if capacity is 0 or stopped.
+     */
+    bool push_overwrite(T item) {
+        std::unique_lock<std::mutex> lock(m_mutex);
+        if (m_stopped || m_capacity == 0U) {
+            return false;
+        }
+        if (m_count >= m_capacity) {
+            m_storage[m_tail].reset();
+            m_tail = (m_tail + std::size_t{1}) % m_capacity;
+            --m_count;
+        }
+        m_storage[m_head].emplace(std::move(item));
+        m_head = (m_head + std::size_t{1}) % m_capacity;
+        ++m_count;
+        lock.unlock();
+        m_cv_not_empty.notify_one();
+        return true;
+    }
+
+    /**
      * @brief Blocking push with timeout (wakes on pop() or stop()).
      */
     bool push_wait_for(T item, std::chrono::milliseconds timeout) {

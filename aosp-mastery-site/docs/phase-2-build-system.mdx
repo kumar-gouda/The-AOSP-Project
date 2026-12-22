@@ -407,10 +407,10 @@ ninja explain: system/bin/init is dirty: out/.../main.o is newer than out/target
   quiz={{
     question: 'Why does Ninja make incremental builds fast in AOSP?',
     options: [
-      'It stores all compiled machine code in the cloud.',
-      'It re-runs all Makefiles from scratch with multithreading.',
-      'It reads a pre-evaluated dependency DAG and only executes commands whose input file timestamps or hashes have changed.',
-      'It skips linking shared libraries when code changes.',
+      'It caches prebuilt object files in a remote Google build farm and downloads matching artifacts instead of compiling locally.',
+      'It re-evaluates Android.bp and legacy Makefiles in parallel across every CPU core using an in-memory Go parser.',
+      'It executes only stale commands from a pre-evaluated dependency DAG.',
+      'It skips relinking shared libraries during incremental builds.',
 ],
     answer: 2,
     explain:
@@ -422,10 +422,10 @@ ninja explain: system/bin/init is dirty: out/.../main.o is newer than out/target
   quiz={{
     question: 'What is the primary difference between a user build and a userdebug build?',
     options: [
-      'user builds omit the Linux kernel.',
-      'user builds can only run 32-bit apps.',
-      'userdebug builds do not include the Android framework.',
-      'user builds disable root access (adb root) and enforce production security restrictions (ro.debuggable=0).',
+      'user builds strip out the GKI kernel modules and rely exclusively on prebuilt vendor boot images signed at release time.',
+      'user builds lock the ABI to 32-bit Zygote to save RAM.',
+      'userdebug builds disable SELinux enforcing checks at boot.',
+      'user builds disable adb root and set ro.debuggable=0 for production.',
 ],
     answer: 3,
     explain:

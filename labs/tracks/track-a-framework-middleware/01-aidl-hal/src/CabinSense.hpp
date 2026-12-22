@@ -40,8 +40,10 @@ private:
 
     static void onBinderDied(void* cookie);
     static void onDeathCookieUnlinked(void* cookie);
-    void removeDeadCallback(AIBinder* dead_binder);
+    void removeDeadCallback(const DeathCookie* dead_cookie);
 
+    // Lock order: m_dispatch_mutex -> m_mutex (never reversed).
+    std::mutex m_dispatch_mutex;
     mutable std::mutex m_mutex;
     int32_t m_alert_level;
     bool m_monitoring_enabled;

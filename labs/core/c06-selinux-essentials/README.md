@@ -5,6 +5,8 @@ This lab separates **system `coredomain` policy** from **vendor `@VintfStability
 | Subdirectory | Domain Type | Binder Node & Manager | Context File |
 | :--- | :--- | :--- | :--- |
 | `coredomain_daemon/` | `coredomain` (`/system/bin/my_daemon`) | `/dev/binder` (`servicemanager`) | `file_contexts` |
+| `public/` | Shared HAL attribute & service type (`hal_cabinsense`, `hal_cabinsense_service`) | — | `hal_cabinsense.te` |
+| `private/` | Platform client (`carservice_app` / `com.android.car`) | `/dev/binder` (`servicemanager`) | `carservice_app.te` (`hal_client_domain`) |
 | `vendor_hal/` | Vendor HAL (`/vendor/bin/hw/android.hardware.cabinsense-service`) | `/dev/binder` (`servicemanager`) | `file_contexts` + `service_contexts` (`hal_service_type`) |
 
 ## Clarifying `service_contexts` vs. `vendor_service_contexts` vs. `vndservice_contexts`

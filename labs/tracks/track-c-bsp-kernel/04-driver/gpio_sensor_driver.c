@@ -10,6 +10,7 @@
 #include <linux/of.h>
 #include <linux/mutex.h>
 #include <linux/sysfs.h>
+#include <linux/version.h>
 
 MODULE_LICENSE("GPL");
 MODULE_AUTHOR("AOSP Mastery Student");
@@ -68,10 +69,18 @@ static int sensor_probe(struct platform_device *pdev) {
     return 0;
 }
 
-/* Linux 6.11+ (including ACK android17-6.18) requires void return type for .remove */
+/* Linux 6.11+ (including ACK android17-6.18) requires void return type for .remove;
+ * older host kernels (e.g., Ubuntu 24.04's 6.8) still expect int. */
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 11, 0)
 static void sensor_remove(struct platform_device *pdev) {
     pr_info("sensor_driver: Removing platform device: %s\n", pdev->name);
 }
+#else
+static int sensor_remove(struct platform_device *pdev) {
+    pr_info("sensor_driver: Removing platform device: %s\n", pdev->name);
+    return 0;
+}
+#endif
 
 static const struct of_device_id sensor_of_match[] = {
     { .compatible = "aosp,custom-sensor-v1", },

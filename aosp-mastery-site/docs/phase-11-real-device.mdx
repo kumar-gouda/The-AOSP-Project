@@ -391,10 +391,10 @@ Rebooting into fastbootd...
   quiz={{
     question: 'Why can the bootloader fastboot NOT flash individual system.img or vendor.img files directly on modern Android devices?',
     options: [
-      'Because system.img is encrypted with a password.',
-      'Because system and vendor are logical partitions located inside the physical super.img container, and the firmware bootloader lacks the software stack to parse dynamic partition metadata.',
-      'Because fastboot does not support USB 3.0.',
-      'Because system images must be compiled on the phone.',
+      'system and vendor are encrypted with per-user FBE keys.',
+      'They are logical partitions in super.img; bootloader fastboot lacks dynamic metadata support.',
+      'Bootloader USB drivers cap transfers at 128 MB.',
+      'Dynamic partitions must be rebuilt inside recovery.',
 ],
     answer: 1,
     explain:

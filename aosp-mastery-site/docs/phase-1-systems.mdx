@@ -579,10 +579,10 @@ lr-x------ 1 dev dev 64 Jan 15 10:30 4 -> pipe:[384910]`,
   quiz={{
     question: 'Why does passing a raw pointer between two separate processes over a pipe fail?',
     options: [
-      'Pipes can only transmit ASCII characters, not binary numbers.',
-      'Each process has a private virtual address space; the same address number in Process A does not point to the same physical RAM in Process B.',
-      'Linux kernels encrypt all pointers before sending them over pipes.',
-      'Pointers require 128-bit alignment to cross pipe buffers.',
+      'POSIX pipes serialize bytes as null-terminated strings, truncating raw binary addresses.',
+      'Each process has its own virtual address space, so the same address maps to different memory.',
+      'The kernel scrambles pointer-sized integers with ASLR keys when written to pipes.',
+      'Cross-process IPC descriptors require 128-bit hardware-aligned memory handles rather than plain 64-bit pointer integers.',
 ],
     answer: 1,
     explain:
@@ -594,10 +594,10 @@ lr-x------ 1 dev dev 64 Jan 15 10:30 4 -> pipe:[384910]`,
   quiz={{
     question: 'How does Copy-On-Write (COW) make fork() fast during Android app startup?',
     options: [
-      'It skips allocating file descriptors until the app creates a window.',
-      'It immediately copies all physical RAM to a backup swap partition.',
-      'It shares physical RAM pages as read-only and only copies individual 4KB pages when modified.',
-      'It converts C++ code into Java bytecode on the fly.',
+      'It skips duplicating file descriptors until the child calls exec.',
+      'It copies writable RAM to zram swap so the child starts faster.',
+      'It shares physical pages read-only and copies a page only when written.',
+      'It shares parent page tables and relies only on SELinux isolation.',
 ],
     answer: 2,
     explain:

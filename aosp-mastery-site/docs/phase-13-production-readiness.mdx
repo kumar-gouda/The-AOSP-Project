@@ -489,10 +489,10 @@ All tests passed!`,
   quiz={{
     question: 'How does Gralloc achieve zero-copy graphics rendering between the camera sensor and the display screen?',
     options: [
-      'By converting all images to JPEG files in /data/local/tmp.',
-      'By using WebSockets over loopback.',
-      'By running all graphics inside system_server.',
-      'By allocating Linux dma-buf hardware memory shared directly across camera ISP, GPU, and display hardware blocks without CPU memory copies.',
+      'By encoding each frame as JPEG in /data/local/tmp.',
+      'By streaming frames over a Unix domain socket.',
+      'By hosting Camera ISP, GPU composition, and SurfaceFlinger inside the same system_server process to share heap pointers.',
+      'By sharing Linux dma-buf buffers directly across ISP, GPU, and display.',
 ],
     answer: 3,
     explain:

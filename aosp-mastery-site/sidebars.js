@@ -38,6 +38,12 @@ const sidebars = {
     },
     {
       type: 'category',
+      label: 'Track B — HMI, RRO & Scalable UI',
+      collapsed: false,
+      items: ['track-b-hmi-systemui'],
+    },
+    {
+      type: 'category',
       label: 'Track C — BSP & Kernel',
       collapsed: true,
       items: [

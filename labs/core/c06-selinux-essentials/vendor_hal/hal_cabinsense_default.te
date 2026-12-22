@@ -1,10 +1,9 @@
 # SELinux Policy — Vendor @VintfStability AIDL HAL (CabinSense)
 # Treble-compliant pattern: registers with main servicemanager over /dev/binder.
-# Place HAL attributes & public policy in public/ and implementation rules in vendor/.
-
-# --- Public / shared declarations (sepolicy/public/) ---
-# hal_attribute(cabinsense)
-# type hal_cabinsense_service, service_manager_type, hal_service_type;
+#
+# Required companion files in this lab (compiled together by Soong sepolicy):
+#   - ../public/hal_cabinsense.te   (hal_attribute(cabinsense), hal_cabinsense_service)
+#   - ../private/carservice_app.te  (hal_client_domain(carservice_app, hal_cabinsense))
 
 # --- Vendor implementation domain (sepolicy/vendor/) ---
 type hal_cabinsense_default, domain;
@@ -15,7 +14,3 @@ init_daemon_domain(hal_cabinsense_default)
 # Associate implementation domain with the HAL attribute and VINTF service type
 hal_server_domain(hal_cabinsense_default, hal_cabinsense)
 hal_attribute_service(hal_cabinsense, hal_cabinsense_service)
-
-# Allow clients (e.g., system_server) marked as hal_client_domain(..., hal_cabinsense)
-# to find and call the HAL service cleanly over /dev/binder:
-#   hal_client_domain(system_server, hal_cabinsense)
