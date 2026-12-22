@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 330" role="img" aria-labelledby="t d">
+  <title id="t">Color-Coded Anatomy of an SELinux avc: denied Log Line</title>
+  <desc id="d">Annotated SELinux denial showing action, target name, source domain (scontext), target label (tcontext), object class (tclass), and enforcing/permissive mode.</desc>
+  <defs>
+    <style>
+      .bg { fill: #0f172a; }
+      .h { font: 700 18px system-ui, sans-serif; fill: #f8fafc; }
+      .s { font: 400 12px system-ui, sans-serif; fill: #94a3b8; }
+      .log { font: 700 12.2px ui-monospace, SFMono-Regular, monospace; }
+      .card { fill: #1e293b; stroke-width: 1.5; }
+      .ct { font: 700 12.5px system-ui, sans-serif; }
+      .cb { font: 400 11.5px system-ui, sans-serif; fill: #cbd5e1; }
+      .rule { font: 600 12px ui-monospace, monospace; fill: #86efac; }
+    </style>
+  </defs>
+  <rect class="bg" width="820" height="330" rx="14"/>
+  <text class="h" x="28" y="36">Anatomy of an SELinux avc: denied Log Line (Illustrative)</text>
+  <text class="s" x="28" y="55">Read these 5 colored tokens in order — every SELinux allow rule is built directly from them.</text>
+
+  <!-- Highlighted log bar -->
+  <rect x="28" y="76" width="764" height="58" rx="8" fill="#020617" stroke="#334155"/>
+  <text class="log" x="42" y="100">
+    <tspan fill="#94a3b8">avc: denied </tspan>
+    <tspan fill="#fb7185">{ find }</tspan>
+    <tspan fill="#94a3b8"> for </tspan>
+    <tspan fill="#cbd5e1">service=android.hardware.cabinsense.ICabinSense/default</tspan>
+  </text>
+  <text class="log" x="42" y="122">
+    <tspan fill="#94a3b8">scontext=</tspan><tspan fill="#38bdf8">u:r:carservice_app:s0</tspan>
+    <tspan fill="#94a3b8">  tcontext=</tspan><tspan fill="#fbbf24">u:object_r:hal_cabinsense_service:s0</tspan>
+    <tspan fill="#94a3b8">  tclass=</tspan><tspan fill="#c084fc">service_manager</tspan>
+    <tspan fill="#94a3b8">  permissive=</tspan><tspan fill="#4ade80">0</tspan>
+  </text>
+
+  <!-- 5 cards -->
+  <rect class="card" x="28" y="154" width="144" height="88" rx="8" stroke="#fb7185"/>
+  <text class="ct" x="40" y="176" fill="#fb7185">1. { find }</text>
+  <text class="cb" x="40" y="196">Permission blocked.</text>
+  <text class="cb" x="40" y="213">Could also be read,</text>
+  <text class="cb" x="40" y="229">write, add, call...</text>
+
+  <rect class="card" x="183" y="154" width="144" height="88" rx="8" stroke="#38bdf8"/>
+  <text class="ct" x="195" y="176" fill="#38bdf8">2. scontext</text>
+  <text class="cb" x="195" y="196">WHO tried it.</text>
+  <text class="cb" x="195" y="213">Source domain:</text>
+  <text class="cb" x="195" y="229">carservice_app</text>
+
+  <rect class="card" x="338" y="154" width="144" height="88" rx="8" stroke="#fbbf24"/>
+  <text class="ct" x="350" y="176" fill="#fbbf24">3. tcontext</text>
+  <text class="cb" x="350" y="196">WHAT was touched.</text>
+  <text class="cb" x="350" y="213">Target label:</text>
+  <text class="cb" x="350" y="229">hal_cabinsense_svc</text>
+
+  <rect class="card" x="493" y="154" width="144" height="88" rx="8" stroke="#c084fc"/>
+  <text class="ct" x="505" y="176" fill="#c084fc">4. tclass</text>
+  <text class="cb" x="505" y="196">Object KIND.</text>
+  <text class="cb" x="505" y="213">service_manager,</text>
+  <text class="cb" x="505" y="229">file, chr_file, etc.</text>
+
+  <rect class="card" x="648" y="154" width="144" height="88" rx="8" stroke="#4ade80"/>
+  <text class="ct" x="660" y="176" fill="#4ade80">5. permissive=0</text>
+  <text class="cb" x="660" y="196">0 = Enforcing</text>
+  <text class="cb" x="660" y="213">(actually blocked!)</text>
+  <text class="cb" x="660" y="229">1 = logged only</text>
+
+  <!-- Result rule bar -->
+  <rect x="28" y="260" width="764" height="48" rx="8" fill="#14532d" stroke="#22c55e"/>
+  <text class="cb" x="42" y="281" fill="#dcfce7">Resulting policy rule (prefer macro <tspan font-weight="700">hal_client_domain(carservice_app, hal_cabinsense)</tspan> instead of broad raw allow):</text>
+  <text class="rule" x="42" y="299">allow carservice_app hal_cabinsense_service:service_manager find;</text>
+</svg>

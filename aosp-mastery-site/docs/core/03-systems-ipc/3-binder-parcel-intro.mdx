@@ -1,0 +1,33 @@
+---
+id: core-ipc-binder-parcel-intro
+title: "Core 3.3 — AParcel Wire-Order Marshaling"
+sidebar_label: "3.3 AParcel Wire Order"
+slug: /core/03-systems-ipc/binder-parcel-intro
+---
+
+# <Term id="aparcel">AParcel</Term> Wire-Order Marshaling
+
+When `libbinder_ndk` sends arguments between processes (`labs/core/c03-ipc-and-binder/binder_parcel_demo.cpp`), it does **not** send JSON field names — it writes raw typed slots sequentially. The receiver must read them in the **exact same order**.
+
+## Diagram #9 — Strict FIFO Packing & Unpacking
+
+```mermaid
+flowchart LR
+    subgraph Client["Sender (write order)"]
+      W1["1. writeInt32(3)"] --> W2["2. writeFloat(46.0f)"] --> W3["3. writeString('CRITICAL')"]
+    end
+    subgraph Wire["AParcel Buffer (FIFO)"]
+      P1["[0] int32: 3"] --> P2["[1] float: 46.0"] --> P3["[2] utf8: CRITICAL"]
+    end
+    subgraph Server["Receiver (MUST match!)"]
+      R1["1. readInt32(&level)"] --> R2["2. readFloat(&temp)"] --> R3["3. readString(&tag)"]
+    end
+    W3 --> P1
+    P3 --> R1
+```
+
+If you swap step 2 and step 3 on the receiver side, you read garbage bytes — which is why real AOSP services generate marshaling code from <Term id="aidl">AIDL</Term> instead of hand-coding `AParcel` calls!
+
+---
+
+**Prev:** [← 3.2 SHM vs. Binder](/docs/core/03-systems-ipc/shm-and-binder) · **Full Reference:** [Core 3 — Processes & IPC →](/docs/phase-1-systems)

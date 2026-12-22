@@ -1,0 +1,37 @@
+---
+id: core-cpp17-memory-raii
+title: "Core 1.1 — Stack, Heap & RAII Lifetimes"
+sidebar_label: "1.1 Stack, Heap & RAII"
+slug: /core/02-cpp17/memory-raii
+---
+
+# Stack, Heap & <Term id="raii">RAII</Term> Lifetimes
+
+Coming from Java or Kotlin, you are used to a garbage collector freeing objects "eventually." In AOSP C++17, **object scope controls cleanup automatically** — zero leaks, zero GC pauses.
+
+## Diagram #4 — Stack vs. Heap & Scope Destruction Timeline
+
+```mermaid
+flowchart TD
+    A["Enter { outer block }"] --> B["Stack: ScopedSensorGuard outer('fd') — constructor acquires resource"]
+    B --> C["Enter { inner block }"]
+    C --> D["Stack: ScopedSensorGuard inner('lock') — constructor acquires lock"]
+    D --> E["Exit inner '}' — ~inner() runs FIRST (LIFO)"]
+    E --> F["Exit outer '}' — ~outer() runs automatically"]
+    F --> G["Zero leaks! Heap bytes only freed manually if raw new/delete used (avoid!)"]
+```
+
+## Hands-On Warm-Up (`c00-cpp-onramp`)
+
+1. Run `labs/core/c00-cpp-onramp/src/01_stack_heap_raii.cpp` — observe `[acquire]` / `[release]` LIFO ordering.
+2. Run `labs/core/c00-cpp-onramp/src/02_pointers_refs_const.cpp` — practice `const T&` inputs and `nullptr`-checked AIDL-style out-pointers (`T* out`).
+
+## Java vs. C++17 Rule of Thumb
+
+- Prefer **stack values** over `new`.
+- Pass large read-only inputs by **`const T&`** (zero copy).
+- Never ignore an out-pointer `nullptr` check in HAL code (`EX_NULL_POINTER`).
+
+---
+
+**Full Reference:** [Core 1 — C++17 & Systems](/docs/phase-minus-1-foundation) · **Next:** [1.2 Smart Pointers →](/docs/core/02-cpp17/smart-pointers)

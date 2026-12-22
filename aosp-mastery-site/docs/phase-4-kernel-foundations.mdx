@@ -146,6 +146,25 @@ Google solved this with **Project GKI**:
 └────────────────────────────────────────────────────────────────────────┘
 ```
 
+```mermaid
+flowchart TD
+  subgraph GKI["Generic Kernel Image (Google-Built per ACK Branch)"]
+    CORE["Core Linux Kernel<br/>Scheduler · MM · VFS · Binder"]
+    LIST["KMI Symbol List + STG ABI<br/>(gendwarfksyms CRCs · ANDROID_KABI_RESERVE)"]
+    CORE --- LIST
+  end
+  subgraph VEND["Vendor Kernel Modules (SoC / OEM Built)"]
+    M1["touch.ko"]
+    M2["camera.ko"]
+    M3["wifi.ko"]
+    M4["gpio_sensor.ko"]
+  end
+  LIST ==>|"Stable ABI within<br/>same ACK KMI branch"| M1
+  LIST ==> M2
+  LIST ==> M3
+  LIST ==> M4
+```
+
 <DeepDive title="How the KMI Freeze Works">
 In standard desktop Linux, the kernel has **no stable in-tree ABI**: compiling a kernel module with a mismatched compiler/config causes `insmod` to reject it.
 

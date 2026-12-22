@@ -1,0 +1,64 @@
+---
+id: track-a-aidl-level1-to-3
+title: "A1.1 — CabinSense.cpp: Level 1 → Level 2 → Level 3"
+sidebar_label: "A1.1 HAL L1 → L2 → L3"
+slug: /track-a/01-aidl-hal/level1-to-3
+---
+
+# Reading `CabinSense.cpp` in Three Levels
+
+Jumping straight into the 208-line production `CabinSense.cpp` feels intimidating. Instead, build it in **three layers** — adding one concept at a time.
+
+## Level 1 — Minimal Synchronous HAL (~20 lines)
+
+One method, no threads, no callbacks, no death recipients:
+
+```cpp
+class CabinSenseMinimal : public BnCabinSense {
+public:
+    ::ndk::ScopedAStatus getAlertLevel(int32_t* out) override {
+        if (!out) {
+            return ::ndk::ScopedAStatus::fromExceptionCode(EX_NULL_POINTER);
+        }
+        *out = 0;
+        return ::ndk::ScopedAStatus::ok();
+    }
+};
+```
+
+> Notice the `-fno-exceptions` rule: never `throw`; return `ndk::ScopedAStatus`.
+
+## Level 2 — Add Async Callbacks & `std::mutex`
+
+Now multiple Binder threads can call `reportAlertLevel()` and `registerCallback()` concurrently. Protect shared state with `m_mutex`, **copy** callbacks into a local `snapshot`, **release** `m_mutex`, and only then invoke `cb->onAlertChanged(level)`.
+
+### Diagram #17 — Deadlock (Lock Held) vs. Safe Snapshot Copy
+
+```mermaid
+sequenceDiagram
+    participant T1 as Binder Thread 1 (reportAlertLevel)
+    participant M as m_mutex
+    participant CB as Remote ICabinSenseCallback
+
+    Note over T1,CB: UNSAFE: holding m_mutex during remote Binder call
+    T1->>M: lock(m_mutex)
+    T1->>CB: cb->onAlertChanged(3) (waits on IPC!)
+    CB->>M: re-entrant getAlertLevel() -> DEADLOCK!
+
+    Note over T1,CB: SAFE: snapshot under lock, notify outside lock
+    T1->>M: lock(m_mutex) -> update level & copy snapshot
+    T1->>M: unlock(m_mutex)
+    T1->>CB: cb->onAlertChanged(3) (outside m_mutex, serialized by m_dispatch_mutex)
+```
+
+## Level 3 — Production (`labs/tracks/track-a-framework-middleware/01-aidl-hal/src/CabinSense.cpp`)
+
+The full repo file adds four production safeguards on top of Level 2:
+1. **`m_dispatch_mutex -> m_mutex` lock order:** Prevents concurrent `reportAlertLevel()` calls from delivering stale alerts out of order.
+2. **`AIBinder_linkToDeath` + `DeathCookie` (`std::weak_ptr`):** Cleans up callbacks when clients crash (no raw `this`).
+3. **`callback_to_unlink` retained across `AIBinder_unlinkToDeath()`:** Prevents dangling `AIBinder*` use-after-free in `unregisterCallback()`.
+4. **`dump(int fd, ...)`:** Snapshots 3 scalars under `m_mutex` and writes diagnostics with `dprintf`.
+
+---
+
+**Next:** [A1.2 DeathRecipient & `dump()` →](/docs/track-a/01-aidl-hal/death-recipient-and-dump) · **Full Reference:** [A1 — AIDL HAL & Binder](/docs/phase-6-hal-binder)

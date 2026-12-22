@@ -136,6 +136,13 @@ jobs:
       - name: Install C++ build tools
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends g++ cmake ninja-build
 
+      - name: Configure, build, and test c00-cpp-onramp (${{ matrix.preset }})
+        working-directory: labs/core/c00-cpp-onramp
+        run: |
+          cmake --preset "${{ matrix.preset }}"
+          cmake --build --preset "${{ matrix.preset }}"
+          ctest --preset "${{ matrix.preset }}"
+
       - name: Configure, build, and test c02-cpp17-core (${{ matrix.preset }})
         working-directory: labs/core/c02-cpp17-core
         run: |

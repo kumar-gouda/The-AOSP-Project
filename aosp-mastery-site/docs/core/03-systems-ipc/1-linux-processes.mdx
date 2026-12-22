@@ -1,0 +1,28 @@
+---
+id: core-ipc-linux-processes
+title: "Core 3.1 — Linux Processes & Virtual Memory"
+sidebar_label: "3.1 Linux Processes & Memory"
+slug: /core/03-systems-ipc/linux-processes
+---
+
+# Linux Processes & Virtual Memory Layout
+
+Every Android app and daemon lives in its own isolated virtual address space. Understanding these 6 regions makes crashes, <Term id="mmap">mmap</Term>, and <Term id="binder">Binder</Term> immediately intuitive.
+
+## Diagram #7 — Process Address Space & Syscall Boundary
+
+![Linux Process Virtual Memory Layout](/img/process-memory-layout.svg)
+
+## Quick Checks You Can Run on Any Linux Machine
+
+```bash
+# Inspect your shell's mapped regions:
+cat /proc/$$/maps | head -n 15
+
+# Trace every syscall of a tiny command:
+strace -e trace=openat,mmap,read,write ls /tmp
+```
+
+---
+
+**Full Reference:** [Core 3 — Processes & IPC](/docs/phase-1-systems) · **Next:** [3.2 SHM vs. Binder →](/docs/core/03-systems-ipc/shm-and-binder)

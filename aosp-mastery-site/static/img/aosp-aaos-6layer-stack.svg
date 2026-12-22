@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 470" role="img" aria-labelledby="title desc">
+  <title id="title">AOSP vs. AAOS 6-Layer Stack</title>
+  <desc id="desc">Layered diagram comparing Android apps and AAOS HMI, Framework and CarService, AIDL HAL and Binder, Native Daemons, Linux Kernel (ACK/GKI), and Hardware or Vehicle ECUs.</desc>
+  <defs>
+    <style>
+      .bg { fill: #0f172a; }
+      .heading { font: 700 20px system-ui, -apple-system, sans-serif; fill: #f8fafc; }
+      .sub { font: 400 12.5px system-ui, -apple-system, sans-serif; fill: #94a3b8; }
+      .label { font: 700 14px system-ui, -apple-system, sans-serif; fill: #0f172a; }
+      .detail { font: 400 12px system-ui, -apple-system, sans-serif; fill: #1e293b; }
+      .badge { font: 600 11px ui-monospace, SFMono-Regular, monospace; fill: #f8fafc; }
+      .arrow { stroke: #38bdf8; stroke-width: 2; marker-end: url(#arr); }
+      .sep { stroke: #f97316; stroke-width: 2; stroke-dasharray: 7 5; }
+      .seplbl { font: 700 11px system-ui, -apple-system, sans-serif; fill: #fb923c; }
+    </style>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#38bdf8"/>
+    </marker>
+  </defs>
+  <rect class="bg" width="820" height="470" rx="14"/>
+  <text class="heading" x="30" y="38">AOSP vs. AAOS — The 6-Layer Stack</text>
+  <text class="sub" x="30" y="57">Every lesson in this site zooms into one of these 6 layers. Follow CabinSense vertically top to bottom.</text>
+
+  <!-- Layer 1 -->
+  <rect x="30" y="76" width="585" height="50" rx="8" fill="#bae6fd"/>
+  <text class="label" x="48" y="99">1. Apps &amp; AAOS HMI</text>
+  <text class="detail" x="48" y="116">Phone: Settings, Launcher · AAOS: CabinSenseActivity (distractionOptimized), SystemUI, RRO themes</text>
+  <rect x="630" y="76" width="160" height="50" rx="8" fill="#0369a1"/>
+  <text class="badge" x="648" y="106">Kotlin / Java / XML</text>
+
+  <!-- Layer 2 -->
+  <rect x="30" y="138" width="585" height="50" rx="8" fill="#bbf7d0"/>
+  <text class="label" x="48" y="161">2. Framework &amp; CarService</text>
+  <text class="detail" x="48" y="178">system_server (AMS/WMS) · AAOS: com.android.car (carservice_app), CarPropertyManager</text>
+  <rect x="630" y="138" width="160" height="50" rx="8" fill="#15803d"/>
+  <text class="badge" x="648" y="168">Java / AIDL Stubs</text>
+
+  <!-- Layer 3 -->
+  <rect x="30" y="200" width="585" height="50" rx="8" fill="#fde68a"/>
+  <text class="label" x="48" y="223">3. Binder IPC &amp; AIDL HALs</text>
+  <text class="detail" x="48" y="240">servicemanager (/dev/binder) · @VintfStability ICabinSense/default &amp; IVehicle/default (VHAL)</text>
+  <rect x="630" y="200" width="160" height="50" rx="8" fill="#b45309"/>
+  <text class="badge" x="648" y="230">C++17 / libbinder_ndk</text>
+
+  <!-- Treble boundary -->
+  <line class="sep" x1="30" y1="258" x2="790" y2="258"/>
+  <text class="seplbl" x="340" y="254">TREBLE / VINTF BOUNDARY (/system vs. /vendor)</text>
+
+  <!-- Layer 4 -->
+  <rect x="30" y="268" width="585" height="50" rx="8" fill="#ddd6fe"/>
+  <text class="label" x="48" y="291">4. Native Daemons &amp; Runtime</text>
+  <text class="detail" x="48" y="308">init (PID 1), zygote, logd, SurfaceFlinger, Bionic libc, ART (dex2oat)</text>
+  <rect x="630" y="268" width="160" height="50" rx="8" fill="#6d28d9"/>
+  <text class="badge" x="648" y="298">C++17 / C / Rust</text>
+
+  <!-- Layer 5 -->
+  <rect x="30" y="330" width="585" height="50" rx="8" fill="#fecaca"/>
+  <text class="label" x="48" y="353">5. Linux Kernel (ACK / GKI)</text>
+  <text class="detail" x="48" y="370">binder.c (mmap 1016 KB), SELinux LSM, schedulers, vendor .ko modules (KMI boundary)</text>
+  <rect x="630" y="330" width="160" height="50" rx="8" fill="#b91c1c"/>
+  <text class="badge" x="648" y="360">C (Kernel Space)</text>
+
+  <!-- Layer 6 -->
+  <rect x="30" y="392" width="585" height="50" rx="8" fill="#cbd5e1"/>
+  <text class="label" x="48" y="415">6. SoC, Vehicle Bus &amp; ECUs</text>
+  <text class="detail" x="48" y="432">Physical sensors, CAN / SOME/IP ECUs · or Cuttlefish VirtIO &amp; FakeVehicleHardware</text>
+  <rect x="630" y="392" width="160" height="50" rx="8" fill="#334155"/>
+  <text class="badge" x="648" y="422">HW / VirtIO / CAN</text>
+
+  <!-- Vertical connector ticks -->
+  <line class="arrow" x1="322" y1="126" x2="322" y2="137"/>
+  <line class="arrow" x1="322" y1="188" x2="322" y2="199"/>
+  <line class="arrow" x1="322" y1="318" x2="322" y2="329"/>
+  <line class="arrow" x1="322" y1="380" x2="322" y2="391"/>
+</svg>

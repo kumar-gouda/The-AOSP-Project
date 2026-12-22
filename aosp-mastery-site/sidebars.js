@@ -13,12 +13,42 @@ const sidebars = {
     'intro',
     {
       type: 'category',
+      label: 'Start Here (Stage 0)',
+      collapsed: false,
+      items: [
+        {type: 'doc', id: 'start-here/start-here-big-picture', label: '0.1 Big Picture (6 Layers)'},
+        {type: 'doc', id: 'start-here/start-here-follow-one-event', label: '0.2 Follow One Event'},
+        {type: 'doc', id: 'start-here/start-here-app-to-systems-mindset', label: '0.3 App → Systems Mindset'},
+      ],
+    },
+    {
+      type: 'category',
       label: 'Core Curriculum (All Tracks)',
       collapsed: false,
       items: [
-        {type: 'doc', id: 'phase-minus-1-foundation', label: 'Core 1 — C++17 & Systems'},
+        {
+          type: 'category',
+          label: 'Core 1 — C++17 & Systems',
+          collapsed: true,
+          link: {type: 'doc', id: 'phase-minus-1-foundation'},
+          items: [
+            {type: 'doc', id: 'core/cpp17/core-cpp17-memory-raii', label: '1.1 Stack, Heap & RAII'},
+            {type: 'doc', id: 'core/cpp17/core-cpp17-smart-pointers', label: '1.2 Smart Pointers'},
+            {type: 'doc', id: 'core/cpp17/core-cpp17-threads-mutexes', label: '1.3 Mutex & RingBuffer'},
+          ],
+        },
         {type: 'doc', id: 'phase-0-basecamp', label: 'Core 2 — Basecamp & Env'},
-        {type: 'doc', id: 'phase-1-systems', label: 'Core 3 — Processes & IPC'},
+        {
+          type: 'category',
+          label: 'Core 3 — Processes & IPC',
+          collapsed: true,
+          link: {type: 'doc', id: 'phase-1-systems'},
+          items: [
+            {type: 'doc', id: 'core/systems-ipc/core-ipc-linux-processes', label: '3.1 Linux Processes & Memory'},
+            {type: 'doc', id: 'core/systems-ipc/core-ipc-shm-and-binder', label: '3.2 SHM vs. Binder IPC'},
+            {type: 'doc', id: 'core/systems-ipc/core-ipc-binder-parcel-intro', label: '3.3 AParcel Wire Order'},
+          ],
+        },
         {type: 'doc', id: 'phase-2-build-system', label: 'Core 4 — Soong Build System'},
         {type: 'doc', id: 'phase-3-boot-init', label: 'Core 5 — Boot & Init'},
         {type: 'doc', id: 'phase-5-native-runtime', label: 'Core 6 — Native Runtime'},
@@ -31,8 +61,27 @@ const sidebars = {
       label: 'Track A — Framework & Middleware',
       collapsed: false,
       items: [
-        {type: 'doc', id: 'phase-6-hal-binder', label: 'A1 — AIDL HAL & Binder'},
-        {type: 'doc', id: 'phase-7-framework-layer', label: 'A2 — Framework & CarService'},
+        {
+          type: 'category',
+          label: 'A1 — AIDL HAL & Binder',
+          collapsed: true,
+          link: {type: 'doc', id: 'phase-6-hal-binder'},
+          items: [
+            {type: 'doc', id: 'track-a/aidl-hal/track-a-aidl-level1-to-3', label: 'A1.1 HAL L1 → L2 → L3'},
+            {type: 'doc', id: 'track-a/aidl-hal/track-a-aidl-death-recipient', label: 'A1.2 DeathRecipient & dump'},
+          ],
+        },
+        {
+          type: 'category',
+          label: 'A2 — Framework & CarService',
+          collapsed: true,
+          link: {type: 'doc', id: 'phase-7-framework-layer'},
+          items: [
+            {type: 'doc', id: 'track-a/jni-vhal-carservice/track-a-jni-level1-to-3', label: 'A2.1 JNI L1 → L2 → L3'},
+            {type: 'doc', id: 'track-a/jni-vhal-carservice/track-a-aaos-vhal', label: 'A2.2 AAOS VHAL'},
+            {type: 'doc', id: 'track-a/jni-vhal-carservice/track-a-carservice-integration', label: 'A2.3 CarService Lifecycle'},
+          ],
+        },
         {type: 'doc', id: 'phase-15-capstone', label: 'A3 — End-to-End Capstone'},
       ],
     },

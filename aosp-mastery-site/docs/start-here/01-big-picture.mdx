@@ -1,0 +1,57 @@
+---
+id: start-here-big-picture
+title: "Stage 0.1 — The Big Picture (AOSP vs. AAOS)"
+sidebar_label: "0.1 Big Picture (6 Layers)"
+slug: /start-here/big-picture
+---
+
+import {ArchitectureDiagram, DeepDive} from '@site/src/components/Unit';
+
+# Android vs. AAOS in 15 Minutes
+
+Before writing a single line of C++ or installing a toolchain, build **one mental picture** of how Android works from a screen pixel down to a car sensor. Every future lesson simply zooms into one box on this page.
+
+:::tip Zero-Setup Page
+You do **not** need Linux, an AOSP tree, or a compiler for Stage 0. Just read, click around the diagrams, and follow the story.
+:::
+
+## The 30-Second Analogy
+
+Think of Android Automotive OS (AAOS) like a **restaurant**:
+
+- **Apps & HMI (Dining Room):** What the driver sees and taps.
+- **Framework & <Term id="carservice">CarService</Term> (Floor Managers):** Enforce safety rules (for example, <Term id="distractionoptimized">distractionOptimized</Term>) and coordinate orders.
+- **<Term id="binder">Binder</Term> & <Term id="aidl">AIDL</Term> (Order Ticket Window):** Strongly typed messages passing safely between isolated processes.
+- **<Term id="hal">HAL</Term> / <Term id="vhal">VHAL</Term> (Kitchen Translators):** Turn standard requests ("read cabin temperature") into vendor-specific hardware calls.
+- **Linux Kernel (Building Power & Plumbing):** Schedules CPU time, protects memory, enforces <Term id="selinux">SELinux</Term>, and talks to device hardware.
+- **Hardware / ECUs (Stove & Sensors):** The real car sensors, CAN bus, or Cuttlefish virtual devices.
+
+## Diagram #1 — The 6-Layer Stack
+
+![AOSP vs. AAOS 6-Layer Stack](/img/aosp-aaos-6layer-stack.svg)
+
+## Interactive Layer Explorer
+
+Click any layer below to see its main language, running processes, and jump straight to its lesson:
+
+<ArchitectureDiagram highlight={['app', 'framework', 'hal']} />
+
+## Phone AOSP vs. Automotive AAOS (What Changes?)
+
+| Area | Standard Android Phone | Android Automotive OS (AAOS) |
+| :--- | :--- | :--- |
+| **Main User UI** | Launcher, SystemUI | Cluster + Center Display, `CarLauncher`, <Term id="scalable-ui">Scalable UI</Term> |
+| **Extra Service Layer** | `system_server` only | `system_server` **plus** `com.android.car` (`carservice_app`) |
+| **Hardware Signals** | Sensors HAL, Battery, GNSS | Sensors HAL **plus** <Term id="vhal">VHAL</Term> (`IVehicle`) |
+| **Driving Safety** | Not required | <Term id="distractionoptimized">distractionOptimized</Term> + `CarUxRestrictionsManager` |
+| **OEM Branding** | Basic overlays | Heavy <Term id="rro">RRO</Term> theming (zero APK rebuilds) |
+
+## Check Your Intuition
+
+<DeepDive title="Why doesn't an app read /dev/binder or a sensor file directly?" defaultOpen={false}>
+Two reasons: **safety and updates**. If 50 apps opened hardware devices directly, one buggy app could crash or steal data from every other app, and an Android OS update would break vendor hardware drivers. Putting processes behind <Term id="selinux">SELinux</Term>, <Term id="binder">Binder</Term>, and <Term id="treble">Treble</Term> <Term id="vintf">VINTF</Term> boundaries lets Google update `/system` independently of `/vendor`.
+</DeepDive>
+
+---
+
+**Next:** [0.2 — Follow One Event End-to-End →](/docs/start-here/follow-one-event)

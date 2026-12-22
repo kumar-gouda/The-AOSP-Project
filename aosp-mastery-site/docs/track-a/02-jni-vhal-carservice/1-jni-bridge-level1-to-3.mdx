@@ -1,0 +1,84 @@
+---
+id: track-a-jni-level1-to-3
+title: "A2.1 — cabinsense_jni.cpp: Level 1 → Level 2 → Level 3"
+sidebar_label: "A2.1 JNI L1 → L2 → L3"
+slug: /track-a/02-jni-vhal-carservice/jni-bridge-level1-to-3
+---
+
+# Understanding `cabinsense_jni.cpp` (Standalone Lab)
+
+> **Interview rule:** Modern Java services call `@VintfStability` AIDL HALs **directly via generated Java AIDL stubs** — never through a hand-rolled JNI shim. Use JNI only for wrapping an in-process C/C++ library (here, `CabinSenseEngine`).
+
+## Level 1 — Minimal Registration (`JNI_OnLoad`)
+
+Cache <Term id="javavm">JavaVM</Term> (process-wide, thread-safe) inside `JNI_OnLoad()`, and bind Java `native` methods explicitly with `RegisterNatives` instead of relying on fragile mangled symbol names. **Never** cache <Term id="jnienv">JNIEnv</Term> across threads!
+
+## Level 2 — Cross-Thread Callback (`NewGlobalRef` + `AttachCurrentThread`)
+
+A local `jobject` dies when the JNI call returns, so store a **`NewGlobalRef(callback_obj)`** and free it later with **`DeleteGlobalRef()`**.
+
+### Diagram #18A — Interactive Native Thread Attachment Walkthrough
+
+<FlowStepper
+  title="Native C++ Worker Thread Calling Back Into Java"
+  steps={[
+    {
+      label: 'GetEnv()',
+      layer: 'Native Worker Thread',
+      payload: 'g_jvm->GetEnv(&env, JNI_VERSION_1_6)',
+      explanation: 'Always check whether the current C++ thread is already attached to ART before attaching.',
+    },
+    {
+      label: 'Attach (if needed)',
+      layer: 'ART / JVM',
+      payload: 'JNI_EDETACHED → AttachCurrentThread(&env, nullptr)',
+      explanation: 'Only call AttachCurrentThread() if GetEnv returned JNI_EDETACHED, and remember attached = true.',
+    },
+    {
+      label: 'Call Java',
+      layer: 'JNI → Java Listener',
+      payload: 'env->CallVoidMethod(global_ref, on_alert, level)',
+      explanation: 'Invokes onAlertLevel(int) on the cached NewGlobalRef listener object.',
+    },
+    {
+      label: 'ExceptionCheck',
+      layer: 'Native Safety',
+      payload: 'if (env->ExceptionCheck()) { Describe(); Clear(); }',
+      explanation: 'Always check and clear pending Java exceptions after calling into Java from native code.',
+    },
+    {
+      label: 'Detach (if attached)',
+      layer: 'ART / JVM',
+      payload: 'if (attached) g_jvm->DetachCurrentThread()',
+      explanation: 'Only detach if THIS call was the one that attached the thread — never detach a JVM-owned thread!',
+    },
+  ]}
+/>
+
+### Diagram #18B — Thread Attachment Sequence Diagram
+
+```mermaid
+sequenceDiagram
+    participant W as C++ Worker Thread (g_worker)
+    participant VM as JavaVM* (cached in JNI_OnLoad)
+    participant J as Java Listener (NewGlobalRef)
+
+    W->>VM: GetEnv(&env, JNI_VERSION_1_6)
+    VM-->>W: JNI_EDETACHED
+    W->>VM: AttachCurrentThread(&env, nullptr)
+    VM-->>W: JNI_OK (attached = true)
+    W->>J: CallVoidMethod(global_ref, onAlertLevel, 3)
+    W->>W: ExceptionCheck() / Describe() / Clear()
+    W->>VM: DetachCurrentThread() (only because attached == true)
+```
+
+## Level 3 — Production (`labs/tracks/track-a-framework-middleware/02-jni-bridge/src/cabinsense_jni.cpp`)
+
+Adds three critical lifetime safeguards:
+1. **`g_worker_lifecycle_mutex -> g_state_mutex` lock order:** Serializes `nativeInit()` / `nativeSimulateAsyncBurst()` / `nativeShutdown()` so two callers can never overwrite a joinable `std::thread` (`std::terminate()`). The worker never acquires `g_worker_lifecycle_mutex`.
+2. **Join outside `g_state_mutex`:** Prevents deadlock during shutdown.
+3. **Null-check `GetObjectClass()` & `DeleteLocalRef(cls)`:** Prevents leaking local references or crashing on invalid handles.
+
+---
+
+**Prev:** [← A1.2 DeathRecipient](/docs/track-a/01-aidl-hal/death-recipient-and-dump) · **Next:** [A2.2 AAOS VHAL →](/docs/track-a/02-jni-vhal-carservice/aaos-vhal)

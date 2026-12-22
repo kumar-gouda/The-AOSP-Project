@@ -1,0 +1,33 @@
+---
+id: core-ipc-shm-and-binder
+title: "Core 3.2 — Classic IPC (2-Copy) vs. Binder (1-Copy)"
+sidebar_label: "3.2 SHM vs. Binder IPC"
+slug: /core/03-systems-ipc/shm-and-binder
+---
+
+# Pipes / Sockets (2-Copy) vs. <Term id="binder">Binder</Term> (1-Copy Payload)
+
+Why did Android invent Binder instead of using plain UNIX sockets? One reason is **caller UID/PID identity injected by the kernel**; another is cutting bulk payload copies in half using <Term id="mmap">mmap</Term>.
+
+## Diagram #8 — Two-Copy Sockets vs. One-Copy Binder Transfer
+
+```mermaid
+sequenceDiagram
+    participant A as Process A (Sender)
+    participant K as Linux Kernel
+    participant B as Process B (Receiver)
+
+    Note over A,B: Traditional Socket / Pipe (2 bulk payload copies)
+    A->>K: Copy 1: User A buffer → Kernel socket buffer
+    K->>B: Copy 2: Kernel buffer → User B buffer
+
+    Note over A,B: Android Binder (/dev/binder mmap: 1016 KB on 4 KB pages)
+    A->>K: Single payload copy_from_user()
+    K->>B: Writes directly into B's mmap receive buffer (1 payload copy)
+```
+
+> **Precision note:** Binder control metadata and userspace `Parcel` serialization still incur small copies. For very large payloads (images, camera frames, >~100 KB), pass a `SharedMemory` / `memfd` **file descriptor** instead of raw bytes inline.
+
+---
+
+**Prev:** [← 3.1 Linux Processes](/docs/core/03-systems-ipc/linux-processes) · **Next:** [3.3 AParcel Wire Order →](/docs/core/03-systems-ipc/binder-parcel-intro)

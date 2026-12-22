@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 300" role="img" aria-labelledby="t d">
+  <title id="t">AAOS Scalable UI Multi-Panel Layout</title>
+  <desc id="d">Infotainment display composed of top/bottom system bars, persistent navigation panel, main CabinSense task view, and minimized media bar styled by RRO overlays.</desc>
+  <defs>
+    <style>
+      .bg { fill: #0f172a; }
+      .h { font: 700 18px system-ui, sans-serif; fill: #f8fafc; }
+      .s { font: 400 12px system-ui, sans-serif; fill: #94a3b8; }
+      .pt { font: 700 13px system-ui, sans-serif; fill: #f8fafc; }
+      .pd { font: 400 11.5px system-ui, sans-serif; fill: #e2e8f0; }
+      .tag { font: 600 10.5px ui-monospace, monospace; fill: #fbbf24; }
+    </style>
+  </defs>
+  <rect class="bg" width="800" height="300" rx="14"/>
+  <text class="h" x="28" y="36">AAOS Scalable UI — Multi-Panel Cockpit Layout</text>
+  <text class="s" x="28" y="55">One SystemUI architecture adapts panels across aspect ratios using RRO overlays (no APK recompiles).</text>
+
+  <!-- Screen bezel -->
+  <rect x="28" y="72" width="744" height="202" rx="12" fill="#020617" stroke="#475569" stroke-width="2"/>
+
+  <!-- Top system bar -->
+  <rect x="40" y="84" width="720" height="26" rx="5" fill="#1e293b"/>
+  <text class="pd" x="54" y="101">Top Status Bar (Clock · Signal · Driver Profile · Notifications)</text>
+  <text class="tag" x="620" y="101">RRO: heights/colors</text>
+
+  <!-- Left panel: Nav / TaskView -->
+  <rect x="40" y="118" width="230" height="114" rx="8" fill="#1e3a8a" stroke="#3b82f6"/>
+  <text class="pt" x="56" y="144">Left Panel (TaskView)</text>
+  <text class="pd" x="56" y="164">Persistent Map / Nav</text>
+  <text class="pd" x="56" y="184">Width &amp; visibility driven</text>
+  <text class="pd" x="56" y="200">by Scalable UI config</text>
+
+  <!-- Center/Right main panel: CabinSense -->
+  <rect x="280" y="118" width="320" height="114" rx="8" fill="#7f1d1d" stroke="#f87171"/>
+  <text class="pt" x="296" y="144">Main Panel — CabinSenseActivity</text>
+  <text class="pd" x="296" y="164">CRITICAL ALERT (Level 3)</text>
+  <text class="pd" x="296" y="184">distractionOptimized = true</text>
+  <text class="tag" x="296" y="210">RRO: colors.xml / strings.xml</text>
+
+  <!-- Minimized Media Bar -->
+  <rect x="610" y="118" width="150" height="114" rx="8" fill="#14532d" stroke="#4ade80"/>
+  <text class="pt" x="624" y="144">Dock / Media</text>
+  <text class="pd" x="624" y="164">Minimized media</text>
+  <text class="pd" x="624" y="180">controls (26Q4)</text>
+  <text class="pd" x="624" y="200">Play · Pause · Next</text>
+
+  <!-- Bottom HVAC bar -->
+  <rect x="40" y="240" width="720" height="24" rx="5" fill="#1e293b"/>
+  <text class="pd" x="54" y="256">Bottom Navigation &amp; HVAC Bar (Home · Cabin HVAC 22°C · Apps · Assistant)</text>
+</svg>

@@ -233,6 +233,15 @@ Android uses the `boot_control` HAL to manage slot switching. Each slot has thre
 5. **Rollback Safety:** If Slot `_b` encounters a kernel panic or bootloop, the watchdog hardware reboots the phone. Each failed boot decrements `tries_remaining`. When `tries_remaining == 0`, the bootloader automatically sets Slot `_a` back as `Active`. The phone boots back to its previous working OS within seconds!
 </DeepDive>
 
+```mermaid
+flowchart LR
+  BL["Bootloader<br/>Reads A/B Metadata"] -->|"Active = _b<br/>tries_remaining = 3"| AVB["Verify vbmeta_b<br/>(AVB 2.0 Signature)"]
+  AVB -->|"Valid"| DM["First-Stage init<br/>Maps super (dm-linear)"]
+  DM --> VER["Mount system_b / vendor_b<br/>(dm-verity Hash Tree)"]
+  VER -->|"PHASE_BOOT_COMPLETED"| OK["boot_control:<br/>markBootSuccessful()"]
+  VER -->|"3 Failed Boots<br/>(tries == 0)"| RB["Rollback to Slot _a"]
+```
+
 ---
 
 ## 5. Lab: Inspecting a Factory Image Without Hardware

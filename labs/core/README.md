@@ -1,9 +1,10 @@
 # Core Labs (`labs/core/`)
 
-Mandatory Hub curriculum shared by **every** AOSP/AAOS career track. Complete `c01` through `c07` (C++ Gates 1–3 included) before branching into a specialization under [`../tracks/`](../tracks/).
+Mandatory Hub curriculum shared by **every** AOSP/AAOS career track. Start with `c00` if you are new to Modern C++ memory and ownership, then complete `c01` through `c07` (C++ Gates 1–3 included) before branching into a specialization under [`../tracks/`](../tracks/).
 
 | Lab | Focus Area | C++ Gate |
 | :--- | :--- | :--- |
+| `c00-cpp-onramp/` | Beginner C++17 on-ramp: stack/heap/RAII, pointers & refs, smart pointers, mutex & CV, `-fno-exceptions` `Result` (ASan/UBSan/TSan) | On-ramp |
 | `c01-env-and-cuttlefish/` | Environment verification gate (tools, RAM/disk, KVM/Cuttlefish notes) | — |
 | `c02-cpp17-core/` | Modern C++17 RAII, move semantics, thread-safe `RingBuffer`, `ListenerRegistry`, GoogleTest + ASan/UBSan/TSan | Gates 1–2 |
 | `c03-ipc-and-binder/` | POSIX shared memory (`shm_open`, `mmap`) & semaphore IPC fundamentals | — |

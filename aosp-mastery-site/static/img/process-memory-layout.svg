@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 420" role="img" aria-labelledby="t d">
+  <title id="t">Linux Process Virtual Memory Layout and Syscall Boundary</title>
+  <desc id="d">Diagram showing high-to-low virtual memory segments (kernel space, stack, mmap region, heap, BSS, data, text) and the syscall boundary.</desc>
+  <defs>
+    <style>
+      .bg { fill: #0f172a; }
+      .h { font: 700 18px system-ui, sans-serif; fill: #f8fafc; }
+      .s { font: 400 12px system-ui, sans-serif; fill: #94a3b8; }
+      .seg { font: 700 13px system-ui, sans-serif; fill: #0f172a; }
+      .det { font: 400 11.5px system-ui, sans-serif; fill: #1e293b; }
+      .addr { font: 600 11px ui-monospace, monospace; fill: #cbd5e1; }
+      .sep { stroke: #f97316; stroke-width: 2; stroke-dasharray: 8 5; }
+      .sepl { font: 700 11px ui-monospace, monospace; fill: #fb923c; }
+      .note { font: 400 12px system-ui, sans-serif; fill: #cbd5e1; }
+      .code { font: 600 11.5px ui-monospace, monospace; fill: #38bdf8; }
+    </style>
+  </defs>
+  <rect class="bg" width="780" height="420" rx="14"/>
+  <text class="h" x="28" y="36">Linux Process Virtual Address Space &amp; Syscall Boundary</text>
+  <text class="s" x="28" y="55">Every Android app and daemon gets its own isolated virtual address space (64-bit ARM64 / x86_64).</text>
+
+  <!-- Memory column -->
+  <text class="addr" x="28" y="88">HIGH ADDR</text>
+  <rect x="115" y="72" width="380" height="42" rx="6" fill="#fecaca"/>
+  <text class="seg" x="132" y="92">Kernel Space (inaccessible from userspace)</text>
+  <text class="det" x="132" y="107">binder.c · SELinux LSM · page tables · hardware drivers</text>
+
+  <line class="sep" x1="100" y1="122" x2="520" y2="122"/>
+  <text class="sepl" x="530" y="126">SYSCALL BOUNDARY (svc #0 / syscall)</text>
+
+  <rect x="115" y="130" width="380" height="42" rx="6" fill="#fde68a"/>
+  <text class="seg" x="132" y="150">Stack ↓ (grows downward per thread)</text>
+  <text class="det" x="132" y="165">Local variables, return addresses, RAII stack guards</text>
+
+  <rect x="115" y="180" width="380" height="44" rx="6" fill="#c4b5fd"/>
+  <text class="seg" x="132" y="200">Memory-Mapped Region (mmap)</text>
+  <text class="det" x="132" y="216">Shared libs (.so), /dev/binder (1016 KB), ashmem/memfd</text>
+
+  <rect x="115" y="232" width="380" height="42" rx="6" fill="#bbf7d0"/>
+  <text class="seg" x="132" y="252">Heap ↑ (grows upward via brk / mmap)</text>
+  <text class="det" x="132" y="267">new / malloc / std::vector / std::shared_ptr allocations</text>
+
+  <rect x="115" y="282" width="380" height="36" rx="6" fill="#bae6fd"/>
+  <text class="seg" x="132" y="305">BSS — Zero-initialized globals / static vars</text>
+
+  <rect x="115" y="324" width="380" height="36" rx="6" fill="#7dd3fc"/>
+  <text class="seg" x="132" y="347">Data — Initialized global / static vars</text>
+
+  <rect x="115" y="366" width="380" height="38" rx="6" fill="#94a3b8"/>
+  <text class="seg" x="132" y="389">Text (.text) — Read-only executable machine code</text>
+  <text class="addr" x="28" y="394">LOW ADDR</text>
+
+  <!-- Right side tips -->
+  <rect x="528" y="152" width="224" height="232" rx="8" fill="#1e293b" stroke="#475569"/>
+  <text class="code" x="544" y="178">Inspect a real process:</text>
+  <text class="note" x="544" y="202">• Virtual map:</text>
+  <text class="code" x="544" y="220">cat /proc/&lt;pid&gt;/maps</text>
+  <text class="note" x="544" y="248">• Trace syscalls:</text>
+  <text class="code" x="544" y="266">strace -p &lt;pid&gt;</text>
+  <text class="note" x="544" y="294">• Check ELF sections:</text>
+  <text class="code" x="544" y="312">readelf -S ./my_bin</text>
+  <text class="note" x="544" y="344">Crossing the orange line</text>
+  <text class="note" x="544" y="362">is a context switch into EL1</text>
+  <text class="note" x="544" y="376">(ARM64) or Ring 0 (x86_64).</text>
+</svg>
