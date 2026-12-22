@@ -16,37 +16,44 @@
 
 ## 🌟 Overview
 
-**AOSP Mastery** is a zero-dependency, local-first learning platform and curriculum designed for software engineers who know standard high-level programming (Java, Kotlin, Python, basic C++) but have zero background in Linux systems programming, the Linux kernel, or Android platform internals.
+**AOSP Mastery** is a local-first learning platform and curriculum (built with Node.js, Docusaurus, and React — no backend or remote APIs required at runtime) designed for software engineers who know standard high-level programming (Java, Kotlin, Python, basic C++) but have little or no background in Linux systems programming, the Linux kernel, or Android platform internals.
 
-Instead of forcing every engineer through one linear 18-phase manual, the platform uses a **Hub-and-Spoke** architecture (**Core → Branch by Track**) unified around one living AAOS subsystem—**`CabinSense` (Cabin Telemetry & Driver Alert System)**:
+Instead of forcing every engineer through one linear 18-phase manual, the platform uses a **Hub-and-Spoke** architecture (**Core → Branch by Track**) unified around one living AAOS subsystem—**`CabinSense` (Cabin Telemetry & Driver Alert System)** (19 curriculum units: 18 core spine phases + Track B HMI lesson):
 
 ```text
   +-------------------------------------------------------------------------+
-  | Track B HMI: CabinSenseActivity + RRO + Scalable UI (aosp_cf_x86_64_auto)
+  | Track B HMI: CabinSenseActivity (distractionOptimized) + RRO + UI       |
+  |              (aosp_cf_x86_64_auto)                                      |
   +------------------------------------+------------------------------------+
                                        | CarPropertyManager (0x21400101)
   +------------------------------------v------------------------------------+
-  | Track A Framework: CabinSenseService (direct Java AIDL stub)            |
-  |   └─ JNI (libcabinsense_jni) wraps native C++17 CabinSenseEngine ONLY   |
+  | AAOS VHAL: FakeVehicleHardware (property transport layer)               |
   +------------------------------------+------------------------------------+
-                                       | @VintfStability AIDL / VHAL
+                                       | VHAL <-> CarService sync
   +------------------------------------v------------------------------------+
-  | Track A Native: ICabinSense HAL (linkToDeath, dump) + FakeVehicleHardware
+  | Track A Framework: CabinSenseService inside CarService (carservice_app) |
+  |   - Connects to ICabinSense/default with linkToDeath + backoff retry    |
+  |   - Forwards HAL alerts -> VHAL (echo-loop guard + rollback on failure) |
+  |   - Standalone JNI lab (libcabinsense_jni) wraps host C++17 engine      |
   +------------------------------------+------------------------------------+
-                                       | Treble SELinux
+                                       | @VintfStability AIDL (libbinder_ndk)
   +------------------------------------v------------------------------------+
-  | Core c06 Security: coredomain vs. vendor HAL (service_contexts, no      |
-  |                    vendor_service_contexts)                             |
+  | Track A Native: ICabinSense/default HAL (death cookies, dump, callbacks)|
+  +------------------------------------+------------------------------------+
+                                       | Treble SELinux (Core c06)
+  +------------------------------------v------------------------------------+
+  | Core c06 Policy: public/hal_cabinsense.te + private/carservice_app.te   |
+  |                  + vendor_hal/hal_cabinsense_default.te                 |
   +------------------------------------+------------------------------------+
                                        | Optional Track C
   +------------------------------------v------------------------------------+
-  | Track C BSP/Kernel: GKI/KMI, kmod, platform driver (void remove()), GBL |
+  | Track C BSP/Kernel: GKI/KMI, kmod, platform driver (kernel guard), GBL  |
   +-------------------------------------------------------------------------+
 ```
 
 ---
 
-## 🗺️ The 18-Phase Curriculum
+## 🗺️ The 19-Unit Curriculum (18 Spine Phases + Track B)
 
 | Phase | Title | Tier | Est. Time | Focus & Deliverable |
 | :---: | :--- | :---: | :---: | :--- |
@@ -55,7 +62,7 @@ Instead of forcing every engineer through one linear 18-phase manual, the platfo
 | **1** | **[Systems Foundations](aosp-mastery-site/docs/phase-1-systems.mdx)** | Builder | ~5 hrs | Virtual memory, page tables, `fork()` Copy-On-Write, `mmap`, ARM64 cross-compile, `strace` |
 | **2** | **[Build System](aosp-mastery-site/docs/phase-2-build-system.mdx)** | Builder | ~8 hrs | Soong (`Android.bp`), Kati (`Android.mk`), Ninja graphs, `lunch` targets, `userdebug` vs `user` |
 | **3** | **[Boot & Init](aosp-mastery-site/docs/phase-3-boot-init.mdx)** | Builder | ~4 hrs | 6-stage boot chain, `init` (PID 1), `init.rc` services/actions, `dmesg` vs `logcat`, system properties |
-| **4** | **[Kernel Foundations](aosp-mastery-site/docs/phase-4-kernel-foundations.mdx)** | Engineer | ~6 hrs | ACK, GKI, KMI frozen symbol list, Kleaf Bazel builds, Binder driver single-copy `mmap` buffer |
+| **4** | **[Kernel Foundations](aosp-mastery-site/docs/phase-4-kernel-foundations.mdx)** | Engineer | ~6 hrs | ACK, GKI, KMI (STG/`gendwarfksyms`), Kleaf Bazel builds, Binder `mmap` (`1016 KB` on 4 KB pages) |
 | **5** | **[Native Runtime](aosp-mastery-site/docs/phase-5-native-runtime.mdx)** | Engineer | ~5 hrs | Bionic libc vs glibc, NDK native daemon, Zygote COW app fork, `dex2oat` AOT/JIT, Rust in AOSP |
 | **6** | **[HAL, Treble & Binder](aosp-mastery-site/docs/phase-6-hal-binder.mdx)** | Engineer | ~6 hrs | Treble partition split, AIDL HAL, Proxy (`Bp`) vs Stub (`Bn`), `libbinder_ndk`, VINTF, VTS tests |
 | **7** | **[Framework Layer](aosp-mastery-site/docs/phase-7-framework-layer.mdx)** | Engineer | ~5 hrs | `system_server` lifecycle, `SystemService`, `clearCallingIdentity()`, Manager pattern, `atest` |
@@ -68,6 +75,7 @@ Instead of forcing every engineer through one linear 18-phase manual, the platfo
 | **13** | **[Production Readiness](aosp-mastery-site/docs/phase-13-production-readiness.mdx)** | Architect | ~6 hrs | Memory-safe Rust daemons, modular APEX containers, Gralloc/HWC graphics pipeline, Tradefed |
 | **14** | **[Contribution Workflow](aosp-mastery-site/docs/phase-14-contribution.mdx)** | Architect | ~3 hrs | Google Gerrit review workflow, `repo upload`, `Change-Id` hooks, AOSP commit standards |
 | **15** | **[Capstone Project](aosp-mastery-site/docs/phase-15-capstone.mdx)** | Architect | ~20 hrs | End-to-end full-stack vertical slice, defined CTS/VTS acceptance test subset, signed public fork |
+| **Track B** | **[AAOS HMI & SystemUI](aosp-mastery-site/docs/track-b-hmi-systemui.mdx)** | Engineer | ~4 hrs | `CarPropertyManager`, `distractionOptimized`, RRO overlays, scalable HMI on AAOS |
 
 ---
 
@@ -156,10 +164,10 @@ STRICT_LINKS=1 npm run build
 
 ## 🧩 Interactive Platform Features
 
-- **💡 Dual-Mode Glossary (Technical vs. Plain English):** In the [Glossary](https://kumar-gouda.github.io/The-AOSP-Project/docs/glossary), toggle between `[📖 Technical View]` and `[💡 Plain English & Analogies]` across 60+ core terms, or switch into **3D flipping flashcard mode** with active recall self-assessment and keyboard shortcuts (`Space` to flip, `Arrow` keys to navigate).
-- **🖥️ In-Browser ADB Terminal Sandbox:** Visit the [Terminal Sandbox](https://kumar-gouda.github.io/The-AOSP-Project/terminal) to practice running real `adb` and `fastboot` commands against a simulated Android 17 / ACK 6.18 GKI device (querying `getprop`, testing `service list`, inspecting `lshal`, toggling SELinux modes, and reading kernel module nodes).
+- **💡 Dual-Mode Glossary (Technical vs. Plain English):** In the [Glossary](https://kumar-gouda.github.io/The-AOSP-Project/docs/glossary), toggle between `[📖 Technical View]` and `[💡 Plain English & Analogies]` across 47 core terms, or switch into **3D flipping flashcard mode** with active recall self-assessment and keyboard shortcuts (`Space` to flip, `Arrow` keys to navigate).
+- **🖥️ In-Browser ADB Terminal Sandbox:** Visit the [Terminal Sandbox](https://kumar-gouda.github.io/The-AOSP-Project/terminal) to practice running simulated `adb` and `fastboot` commands against a mock Android 17 / ACK 6.18 GKI device (querying `getprop`, testing `service list`, inspecting `lshal`, toggling SELinux modes, and reading kernel module nodes).
 - **⚠️ Developer & Tester Struggle Zones (`<DevGotcha>`):** Every phase documents the exact traps, silent failures, build errors, and gotchas where developers and testers lose days—complete with symptoms, root causes, and verbatim fixes.
-- **🔬 Trial & Error Failure Labs (`<TrialErrorLab>`):** Guided hands-on failure drills where learners intentionally break code, observe verbatim system crashes (ASan aborts, SIGBUS, SELinux AVC denials, Binder buffer overflows, kernel panics), diagnose root causes, and apply verified fixes.
+- **🔬 Trial & Error Failure Labs (`<TrialErrorLab>`):** Guided hands-on failure drills where learners intentionally break code, observe system crashes (ASan aborts, SIGBUS, SELinux AVC denials, Binder buffer exhaustion, kernel panics), diagnose root causes, and apply fixes.
 - **🧰 AOSP & Kernel Debugging Toolkits (`<DebugToolkit>`):** Interactive CLI diagnostic cheat sheets embedded in every phase covering `strace`, `readelf`, `gdbclient.py`, `Perfetto` SQL, `ndk-stack`, `pstore`, `dynamic_debug`, `lshal`, `dumpsys`, and `atest`.
 - **📖 Plain English Vocabulary Helpers (`<VocabularyHelper>`):** Relatable real-world analogies explaining dense system concepts for non-native English speakers.
 - **📊 Real-Time Competency Map & Local Storage:** Track completed phases, earned XP, and milestone deliverables across Recruit, Builder, Engineer, Architect, and Master tiers. Back up your progress anytime with one-click JSON export/import.
@@ -172,22 +180,28 @@ STRICT_LINKS=1 npm run build
 ```
 The-AOSP-Project/
 ├── .github/
+│   ├── CODEOWNERS                      <-- Repository code ownership
+│   ├── pull_request_template.md        <-- Verification-focused PR checklist
+│   ├── ISSUE_TEMPLATE/                 <-- Bug report & technical correction forms
 │   └── workflows/
-│       ├── ci.yml                      <-- Strict build & competency map CI
+│       ├── ci.yml                      <-- Strict build, content, shell & lab CI
 │       └── deploy.yml                  <-- Automated GitHub Pages deployment
 ├── labs/                               <-- Hub-and-Spoke C++/C/Rust/Java/Kernel labs
 │   ├── verify.sh                       <-- Scope-based automated verification script
 │   ├── core/                           <-- Mandatory Core (c01–c07)
-│   ├── tracks/                         <-- Specialized tracks (A–E)
+│   ├── tracks/                         <-- Specialized tracks (A–E; D planned)
+│   │   └── track-a-framework-middleware/
+│   │       └── ADR-001-cabinsense.md   <-- Architecture decision record & status vocab
 │   └── electives/                      <-- Optional modules
 ├── aosp-mastery-site/                  <-- Docusaurus Web Application
-│   ├── docs/                           <-- 18 Comprehensive Learning Units (.mdx)
+│   ├── docs/                           <-- 19 Learning Units (.mdx) + intro/changelog/glossary
 │   ├── data/
 │   │   ├── competency-map.yaml         <-- Single Source of Truth for Skills & Tiers
 │   │   └── load-competency-map.mjs     <-- Build-time YAML Schema Validator
+│   ├── tests/                          <-- Node built-in unit tests (node --test)
 │   ├── src/
 │   │   ├── components/
-│   │   │   ├── Glossary/               <-- Searchable Dictionary + Flashcard Mode
+│   │   │   ├── Glossary/               <-- Searchable Dictionary (47 terms) + Flashcards
 │   │   │   ├── TerminalSandbox/        <-- Mock ADB / Fastboot Web Terminal
 │   │   │   ├── Unit/                   <-- Pedagogical UI components
 │   │   │   ├── Roadmap/                <-- Visual Learning Roadmap
@@ -198,6 +212,8 @@ The-AOSP-Project/
 │   │       ├── competency-map.js       <-- Competency Map Route (/competency-map)
 │   │       └── terminal.js             <-- Interactive Terminal Route (/terminal)
 │   └── docusaurus.config.js            <-- Docusaurus Config with dynamic baseUrl
+├── CONTRIBUTING.md                     <-- Contribution & verification guidelines
+├── SECURITY.md                         <-- Security reporting policy
 ├── LICENSE                             <-- Apache 2.0 Open Source License
 └── README.md                           <-- Master Documentation & Guide
 ```
@@ -215,4 +231,4 @@ The-AOSP-Project/
 ## 📜 License
 
 This project is licensed under the **Apache License 2.0**. See the [LICENSE](LICENSE) file for details.  
-All content and commands are verified against official Android Open Source Project documentation at [source.android.com](https://source.android.com).
+External references are checked against official Android Open Source Project documentation at [source.android.com](https://source.android.com); see [`ADR-001-cabinsense.md`](labs/tracks/track-a-framework-middleware/ADR-001-cabinsense.md) and each unit for `HOST-TESTED` vs. `DEVICE-TESTED` / author-run-pending status.

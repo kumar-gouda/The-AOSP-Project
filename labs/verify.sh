@@ -61,6 +61,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TOTAL=0
 PASSED=0
 FAILED=0
+SKIPPED=0
 
 log_pass() {
   echo -e "  [${GREEN}PASS${NC}] $1"
@@ -72,6 +73,11 @@ log_fail() {
   echo -e "  [${RED}FAIL${NC}] $1: $2"
   FAILED=$((FAILED + 1))
   TOTAL=$((TOTAL + 1))
+}
+
+log_skip() {
+  echo -e "  [${YELLOW}SKIP${NC}] $1"
+  SKIPPED=$((SKIPPED + 1))
 }
 
 log_info() {
@@ -109,6 +115,9 @@ scope_matches() {
 
 echo "=============================================================================="
 echo " The-AOSP-Project - Hub-and-Spoke Workspace Verification (scope: $SCOPE)"
+if [[ $DRY_RUN -eq 1 ]]; then
+  echo -e " ${YELLOW}[DRY-RUN]${NC} File existence + bash -n only; compilers, Python & contract checks skipped."
+fi
 echo "=============================================================================="
 
 # 1. Structural Verification
@@ -250,8 +259,7 @@ for s in "${SH_SCRIPTS[@]}"; do
     continue
   fi
   if [[ -f "$SCRIPT_DIR/$s" ]]; then
-    SYNTAX_ERR="$(bash -n "$SCRIPT_DIR/$s" 2>&1)"
-    if [[ $? -eq 0 ]]; then
+    if SYNTAX_ERR="$(bash -n "$SCRIPT_DIR/$s" 2>&1)"; then
       log_pass "bash -n OK: $s"
     else
       log_fail "bash -n failed ($s)" "$SYNTAX_ERR"
@@ -277,7 +285,7 @@ if [[ $DRY_RUN -eq 0 ]]; then
       fi
       rm -f "$COMPILE_OUT"
     else
-      echo -e "  [${YELLOW}SKIP${NC}] No C compiler (gcc/clang) found. Skipping 01-abi-probe compile."
+      log_skip "No C compiler (gcc/clang) found. Skipping 01-abi-probe compile."
     fi
   fi
 
@@ -315,7 +323,7 @@ if [[ $DRY_RUN -eq 0 ]]; then
         log_fail "02-gki" "gki_abi_checker.py passed an empty baseline"
       fi
     else
-      echo -e "  [${YELLOW}SKIP${NC}] No working Python interpreter found. Skipping 02-gki syntax check."
+      log_skip "No working Python interpreter found. Skipping 02-gki syntax check."
     fi
   fi
 
@@ -351,6 +359,8 @@ for p in glob.glob(root + '/**/*.json', recursive=True):
       else
         log_fail "XML/JSON parse" "One or more lab XML/JSON files failed to parse"
       fi
+    else
+      log_skip "No working Python interpreter found. Skipping XML/JSON parse checks."
     fi
 
     # Verify SELinux public/private/vendor declarations are uncommented
@@ -386,7 +396,10 @@ for p in glob.glob(root + '/**/*.json', recursive=True):
 fi
 
 echo "=============================================================================="
-echo -e " Summary: Passed: ${GREEN}$PASSED${NC}, Failed: ${RED}$FAILED${NC}, Total checks: $TOTAL"
+echo -e " Summary: Passed: ${GREEN}$PASSED${NC}, Failed: ${RED}$FAILED${NC}, Skipped: ${YELLOW}$SKIPPED${NC}, Total checks: $TOTAL"
+if [[ $DRY_RUN -eq 1 ]]; then
+  echo -e " ${YELLOW}[DRY-RUN NOTICE]${NC} Compilers, Python self-tests, and contract checks were NOT executed."
+fi
 echo "=============================================================================="
 
 if [[ $FAILED -gt 0 ]]; then
