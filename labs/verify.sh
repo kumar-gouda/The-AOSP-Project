@@ -341,9 +341,9 @@ if [[ $DRY_RUN -eq 0 ]]; then
   fi
 
   # Step 4: Real static / contract checks across Android.bp, XML, JSON, SELinux, and HAL
-  log_info "Step 4: Running Android.bp, XML, JSON, SELinux, and HAL contract checks..."
-
   if [[ "$SCOPE" == "all" ]]; then
+    log_info "Step 4: Running Android.bp, XML, JSON, SELinux, and HAL contract checks..."
+
     # Reject '..' in Android.bp local_include_dirs (forbidden by Soong)
     if grep -rnE 'local_include_dirs|export_include_dirs' "$SCRIPT_DIR" --include='Android.bp' -A 5 | grep -q '\.\.'; then
       log_fail "Soong Android.bp" "Found forbidden '..' path in include_dirs"
@@ -351,7 +351,7 @@ if [[ $DRY_RUN -eq 0 ]]; then
       log_pass "Soong Android.bp: no forbidden '..' include paths"
     fi
 
-    # Parse all XML and JSON lab assets with Python
+    # Parse all XML and JSON lab assets with Python (excluding build/ dirs)
     PY_CHECK=""
     for candidate in python3 python; do
       if command -v "$candidate" >/dev/null 2>&1 && "$candidate" --version >/dev/null 2>&1; then
@@ -361,11 +361,15 @@ if [[ $DRY_RUN -eq 0 ]]; then
     done
     if [[ -n "$PY_CHECK" ]]; then
       if "$PY_CHECK" -B -c "
-import glob, json, sys, xml.etree.ElementTree as ET
-root = sys.argv[1]
-for p in glob.glob(root + '/**/*.xml', recursive=True):
+import pathlib, json, sys, xml.etree.ElementTree as ET
+root = pathlib.Path(sys.argv[1])
+for p in root.rglob('*.xml'):
+    if 'build' in p.parts:
+        continue
     ET.parse(p)
-for p in glob.glob(root + '/**/*.json', recursive=True):
+for p in root.rglob('*.json'):
+    if 'build' in p.parts:
+        continue
     json.load(open(p, encoding='utf-8'))
 " "$SCRIPT_DIR" 2>/dev/null; then
         log_pass "All lab XML and JSON files parse cleanly"
@@ -389,7 +393,7 @@ for p in glob.glob(root + '/**/*.json', recursive=True):
       log_fail "SELinux split" "Missing/invalid HAL or CarService SELinux declaration"
     fi
 
-    # Compile-check portable C++17 helper in c04-soong-and-build
+    # Compile-check portable C/C++ lab binaries (c03, c04, track-e)
     if command -v clang++ >/dev/null 2>&1 || command -v g++ >/dev/null 2>&1; then
       CXX="$(command -v clang++ || command -v g++)"
       OBJ_OUT="$(mktemp --suffix=.o)"
@@ -404,40 +408,50 @@ for p in glob.glob(root + '/**/*.json', recursive=True):
       log_skip "No C++ compiler (clang++/g++) found. Skipping c04 telemetry_math.cpp compile check."
     fi
 
-    # Verify AAOS HMI marks distractionOptimized=true
-    if grep -q 'android:name="distractionOptimized"' "$SCRIPT_DIR/tracks/track-b-hmi-systemui/01-hmi-app/AndroidManifest.xml"; then
-      log_pass "Track B HMI: distractionOptimized declared in AndroidManifest.xml"
+    # Verify AAOS HMI marks distractionOptimized=true and ships privapp allowlist XML
+    if grep -A 2 'android:name="distractionOptimized"' "$SCRIPT_DIR/tracks/track-b-hmi-systemui/01-hmi-app/AndroidManifest.xml" | grep -q 'android:value="true"' && \
+       [[ -f "$SCRIPT_DIR/tracks/track-b-hmi-systemui/01-hmi-app/privapp-permissions-cabinsense.xml" ]]; then
+      log_pass "Track B HMI: distractionOptimized=true and privapp-permissions allowlist XML present"
     else
-      log_fail "Track B HMI" "Missing distractionOptimized metadata in AndroidManifest.xml"
+      log_fail "Track B HMI" "Missing distractionOptimized=true or privapp-permissions-cabinsense.xml"
     fi
 
     # Verify CabinSense.cpp does not manually delete cookie after linkToDeath failure
-    if awk '/AIBinder_linkToDeath/,/m_callbacks\.push_back/' "$SCRIPT_DIR/tracks/track-a-framework-middleware/01-aidl-hal/src/CabinSense.cpp" | grep -qE '^[[:space:]]*delete[[:space:]]+cookie;'; then
+    HAL_CPP="$SCRIPT_DIR/tracks/track-a-framework-middleware/01-aidl-hal/src/CabinSense.cpp"
+    if [[ ! -f "$HAL_CPP" ]]; then
+      log_fail "HAL double-free" "Missing CabinSense.cpp"
+    elif awk '/AIBinder_linkToDeath/,/m_callbacks\.push_back/' "$HAL_CPP" | grep -qE '^[[:space:]]*delete[[:space:]]+cookie;'; then
       log_fail "HAL double-free" "CabinSense.cpp still deletes cookie after AIBinder_linkToDeath error"
     else
       log_pass "HAL death cookie: no manual delete on AIBinder_linkToDeath error"
     fi
 
     # Verify CabinSense.cpp retains callback shared_ptr through AIBinder_unlinkToDeath
-    if grep -q 'callback_to_unlink = std::move(it->callback);' "$SCRIPT_DIR/tracks/track-a-framework-middleware/01-aidl-hal/src/CabinSense.cpp"; then
+    if [[ -f "$HAL_CPP" ]] && grep -q 'callback_to_unlink = std::move(it->callback);' "$HAL_CPP"; then
       log_pass "HAL unregisterCallback: retains callback shared_ptr through unlinkToDeath"
     else
       log_fail "HAL unregisterCallback" "callback shared_ptr may drop before AIBinder_unlinkToDeath"
     fi
 
     # Verify cabinsense_jni.cpp serializes worker thread lifecycle
-    if grep -q 'g_worker_lifecycle_mutex' "$SCRIPT_DIR/tracks/track-a-framework-middleware/02-jni-bridge/src/cabinsense_jni.cpp"; then
+    JNI_CPP="$SCRIPT_DIR/tracks/track-a-framework-middleware/02-jni-bridge/src/cabinsense_jni.cpp"
+    if [[ -f "$JNI_CPP" ]] && grep -q 'g_worker_lifecycle_mutex' "$JNI_CPP"; then
       log_pass "JNI bridge: worker thread launch/join serialized with g_worker_lifecycle_mutex"
     else
       log_fail "JNI bridge" "Missing g_worker_lifecycle_mutex protecting g_worker"
     fi
 
     # Verify hardening target no longer uses broken __has_feature(cfi) in code
-    if grep -vE '^[[:space:]]*//' "$SCRIPT_DIR/tracks/track-e-build-hardening/01-hardening/src/sandbox_test.cpp" | grep -q '__has_feature(cfi)'; then
+    HARDEN_CPP="$SCRIPT_DIR/tracks/track-e-build-hardening/01-hardening/src/sandbox_test.cpp"
+    if [[ ! -f "$HARDEN_CPP" ]]; then
+      log_fail "Track E CFI" "Missing sandbox_test.cpp"
+    elif grep -vE '^[[:space:]]*//' "$HARDEN_CPP" | grep -q '__has_feature(cfi)'; then
       log_fail "Track E CFI" "sandbox_test.cpp still uses broken __has_feature(cfi)"
     else
       log_pass "Track E CFI: does not rely on broken __has_feature(cfi)"
     fi
+  else
+    log_info "Step 4 skipped for --scope '$SCOPE' (run with --scope all to execute static contract checks)."
   fi
 fi
 

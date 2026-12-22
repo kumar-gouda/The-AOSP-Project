@@ -368,10 +368,10 @@ Run this self-review checklist before typing `repo upload`:
     question: 'When a Gerrit reviewer asks you to make changes to your patch, what is the correct Git procedure?',
     options: [
       'Stage fixes, run git commit --amend (keeping Change-Id), and repo upload . again.',
-      'Create a follow-up commit titled "fix review comments" on the same topic branch and push both commits together via repo upload.',
-      'Abandon the existing Gerrit change, run git reset --soft to drop the old Change-Id, and upload a brand-new review thread.',
-      'Delete the local repo project directory, run repo sync --force-sync, re-apply your diff manually, and submit a merge commit.',
-],
+      'Add a follow-up "fix review" commit and upload both commits on the topic branch.',
+      'Abandon the change, drop the old Change-Id, and start a fresh review thread.',
+      'Re-sync the project, re-apply your diff manually, and push a merge commit.',
+    ],
     answer: 0,
     explain:
       'Gerrit tracks iterations as Patch Sets under the same Change-Id. Running git commit --amend keeps the same Change-Id. When repo upload runs, Gerrit sees the matching ID and appends Patch Set 2 to the existing review thread.',

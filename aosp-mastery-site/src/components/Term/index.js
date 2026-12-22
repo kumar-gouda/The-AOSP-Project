@@ -23,15 +23,22 @@ export function Term({id, children}) {
     <span
       className={styles.termWrap}
       onMouseEnter={() => setOpen(true)}
-      onMouseLeave={() => setOpen(false)}>
+      onMouseLeave={() => setOpen(false)}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') setOpen(false);
+      }}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) {
+          setOpen(false);
+        }
+      }}>
       <button
         type="button"
         className={styles.termButton}
         aria-expanded={open}
         aria-describedby={open ? tooltipId : undefined}
         onClick={() => setOpen((prev) => !prev)}
-        onFocus={() => setOpen(true)}
-        onBlur={() => setOpen(false)}>
+        onFocus={() => setOpen(true)}>
         {children || entry.term}
       </button>
       {open ? (

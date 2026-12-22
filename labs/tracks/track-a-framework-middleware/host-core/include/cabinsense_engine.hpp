@@ -4,6 +4,7 @@
 #include "ring_buffer.hpp"
 #include "vhal_property_ids.hpp"
 
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -100,6 +101,9 @@ public:
           m_ring(ring_capacity) {}
 
     [[nodiscard]] static AlertLevel evaluateAlertLevel(const TelemetrySample& sample) noexcept {
+        if (!std::isfinite(sample.cabin_temp_c) || !std::isfinite(sample.vehicle_speed_kph)) {
+            return AlertLevel::kNone;
+        }
         if (sample.cabin_temp_c >= 45.0f ||
             (sample.cabin_temp_c >= 40.0f && sample.vehicle_speed_kph >= 100.0f)) {
             return AlertLevel::kCritical;
@@ -114,8 +118,9 @@ public:
     }
 
     /**
-     * @brief Evaluates alert level, buffers sample, updates VHAL mock store,
-     *        and notifies registered listeners outside any internal lock.
+     * @brief Evaluates alert level, buffers sample when ring is active (push_overwrite
+     *        returns false after stop()), updates VHAL mock store, and notifies
+     *        registered listeners outside any internal lock.
      */
     AlertLevel ingestSample(TelemetrySample sample) {
         const AlertLevel level = evaluateAlertLevel(sample);

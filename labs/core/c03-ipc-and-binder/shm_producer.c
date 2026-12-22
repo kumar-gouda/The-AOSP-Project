@@ -12,6 +12,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 #include <semaphore.h>
+#include <errno.h>
 
 #define SHM_NAME "/aosp_mastery_shm"
 #define SEM_MUTEX "/aosp_sem_mutex"
@@ -57,8 +58,16 @@ int main(void) {
         return 1;
     }
 
-    // 5. Write data with lock
-    sem_wait(sem);
+    // 5. Write data with lock (retry sem_wait on EINTR)
+    while (sem_wait(sem) == -1) {
+        if (errno != EINTR) {
+            perror("sem_wait failed");
+            sem_close(sem);
+            munmap(shm_ptr, sizeof(struct ShmPayload));
+            close(shm_fd);
+            return 1;
+        }
+    }
     shm_ptr->sequence_id = 1001;
     snprintf(shm_ptr->message, sizeof(shm_ptr->message), "Hello from AOSP IPC producer!");
     printf("[Producer] Wrote sequence %u: '%s'\n", shm_ptr->sequence_id, shm_ptr->message);

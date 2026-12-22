@@ -400,11 +400,11 @@ Rebooting into fastbootd...
   quiz={{
     question: 'Why can the bootloader fastboot NOT flash individual system.img or vendor.img files directly on modern Android devices?',
     options: [
-      'system and vendor are encrypted with per-user FBE keys.',
+      'system and vendor partitions are encrypted with per-user file-based encryption keys.',
       'They are logical partitions in super.img; bootloader fastboot lacks dynamic metadata support.',
-      'Bootloader USB drivers cap transfers at 128 MB.',
-      'Dynamic partitions must be rebuilt inside recovery.',
-],
+      'Only userspace fastbootd can unlock the bootloader and update the vbmeta root hash.',
+      'Dynamic partition images must be signed and applied inside stock recovery mode only.',
+    ],
     answer: 1,
     explain:
       'Firmware bootloaders are kept as small and minimal as possible. They cannot read Linux device-mapper dynamic tables. Flashing logical partitions requires entering fastbootd (userspace fastboot), which runs on top of a full Linux kernel and understands dynamic partition layouts.',

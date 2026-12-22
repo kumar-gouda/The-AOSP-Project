@@ -10,7 +10,8 @@ Every learner completes **`core/`** first (C++ Gates 1–3 built in), then branc
 
 ```text
 labs/
-├── core/                                    # Mandatory for ALL tracks (c01–c07)
+├── core/                                    # Mandatory for ALL tracks (c00–c07)
+│   ├── c00-cpp-onramp/                      # Beginner C++17 on-ramp (RAII, smart ptrs, mutex, Result)
 │   ├── c01-env-and-cuttlefish/              # Environment verification gate
 │   ├── c02-cpp17-core/                      # C++17 RingBuffer, ListenerRegistry, GTest + sanitizers
 │   ├── c03-ipc-and-binder/                  # POSIX shared memory & semaphore IPC
@@ -43,4 +44,4 @@ bash labs/verify.sh --dry-run
 bash labs/verify.sh --scope core
 ```
 
-> **Verification scope honesty:** `labs/verify.sh` checks directory integrity, `bash -n`, Python AST + `gki_abi_checker.py --self-test` (real CRC diff unit tests), and `01-abi-probe` (`-Werror`). GitHub Actions CI runs `c02`, `c07` (including negative `--trigger` bug proofs via `check_triggered_bugs.sh`), and `track-a/host-core` under separate `asan-ubsan` and `tsan` presets. Soong/Java/NDK/kernel `.ko`/SELinux enforcing/VTS checks require a Linux KVM AOSP host.
+> **Verification scope honesty:** `labs/verify.sh` checks directory integrity, `bash -n`, Python AST + `gki_abi_checker.py --self-test` (real CRC diff unit tests), and `01-abi-probe` (`-Werror`). GitHub Actions CI runs `c00`, `c02`, `c07` (including negative `--trigger` bug proofs via `check_triggered_bugs.sh`), and `track-a/host-core` under separate `asan-ubsan` and `tsan` presets, plus portable host compile/run checks for `c03`, `c04`, `01-abi-probe`, and `track-e`. Soong/Java/NDK/kernel `.ko`/SELinux enforcing/VTS checks require a Linux KVM AOSP host.

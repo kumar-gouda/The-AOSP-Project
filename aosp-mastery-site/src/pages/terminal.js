@@ -13,7 +13,7 @@ export default function TerminalPage() {
         <Heading as="h1">Interactive ADB Terminal Sandbox</Heading>
         <p>
           Practice interacting with a virtual Android 17 / ACK 6.18 GKI device in real time.
-          Inspect running services via <code>adb shell service list</code>, examine declared Treble/AIDL HALs with <code>adb shell lshal</code>, query system properties, toggle SELinux modes, and read simulated kernel driver nodes.
+          Inspect Binder &amp; AIDL services via <code>adb shell service list</code> (and <code>dumpsys</code>), check legacy HIDL services with <code>adb shell lshal</code>, query system properties, toggle SELinux modes, and read simulated kernel driver nodes.
         </p>
 
         <BrowserOnly fallback={<p>Loading Terminal Sandbox…</p>}>
@@ -27,7 +27,7 @@ export default function TerminalPage() {
               <strong>Query System Properties:</strong> Run <code>adb shell getprop ro.build.version.release</code> to verify Android 17.
             </li>
             <li>
-              <strong>Treble &amp; HAL Inspection:</strong> Run <code>adb shell lshal</code> to see the CabinSense AIDL HAL registered under <code>android.hardware.cabinsense/default</code>.
+              <strong>AIDL HAL Inspection:</strong> Run <code>adb shell service list</code> and <code>adb shell dumpsys android.hardware.cabinsense.ICabinSense/default</code> to inspect the CabinSense AIDL HAL (note: <code>lshal</code> is for legacy HIDL services).
             </li>
             <li>
               <strong>Kernel Module Interaction:</strong> Run <code>adb shell cat /dev/hello_kmod</code> to read directly from the Phase 10 kernel module device node.

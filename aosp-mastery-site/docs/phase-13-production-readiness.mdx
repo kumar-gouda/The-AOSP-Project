@@ -242,15 +242,15 @@ rust_test {
       comment: "rustlibs: Declares dependencies on prebuilt AOSP Rust crates (logger and logging macros).",
     },
     {
-      line: 7,
+      line: 8,
       comment: "prefer_rlib: Statically links Rust dependencies into the binary for self-contained deployment.",
     },
     {
-      line: 10,
+      line: 11,
       comment: "rust_test: Automatically builds the internal #[cfg(test)] unit test module.",
     },
     {
-      line: 16,
+      line: 18,
       comment: "test_suites: Enrolls the test in general-tests, enabling automated execution via atest.",
     },
   ]}
@@ -489,11 +489,11 @@ All tests passed!`,
   quiz={{
     question: 'How does Gralloc achieve zero-copy graphics rendering between the camera sensor and the display screen?',
     options: [
-      'By encoding each frame as JPEG in /data/local/tmp.',
-      'By streaming frames over a Unix domain socket.',
-      'By hosting Camera ISP, GPU composition, and SurfaceFlinger inside the same system_server process to share heap pointers.',
+      'By copying raw NV12 frames through a Binder Parcel transaction.',
+      'By streaming frames between HALs over a Unix domain socket.',
+      'By running Camera ISP and SurfaceFlinger inside one system process.',
       'By sharing Linux dma-buf buffers directly across ISP, GPU, and display.',
-],
+    ],
     answer: 3,
     explain:
       'Gralloc allocates contiguous or scatter-gather hardware memory handles backed by Linux dma-buf file descriptors. Hardware components (Camera ISP, GPU, Display Processing Unit) map the exact same physical memory pages, eliminating CPU memory copy overhead.',

@@ -41,12 +41,15 @@ public class CabinSenseService extends ICabinSenseManager.Stub {
     private static final long RECONNECT_MAX_MS = 10_000L;
 
     private final Context mContext;
+    // Lock order: mVhalDispatchLock -> mLock (never reversed).
+    private final Object mVhalDispatchLock = new Object();
     private final Object mLock = new Object();
     private final HandlerThread mWorkerThread;
     private final Handler mWorkerHandler;
 
     private ICabinSense mHal;
     private IBinder mHalBinder;
+    private long mHalConnectGen = 0L;
     private Car mCar;
     private CarPropertyManager mPropertyManager;
     private int mLatestAlertLevel = 0;
@@ -61,6 +64,8 @@ public class CabinSenseService extends ICabinSenseManager.Stub {
         Slog.w(TAG, "CabinSense AIDL HAL died; scheduling reconnect");
         final IBinder oldBinder;
         synchronized (mLock) {
+            // Bump generation so an in-flight connectToHal() cannot overwrite state with a dead binder.
+            mHalConnectGen++;
             oldBinder = mHalBinder;
             mHalBinder = null;
             mHal = null;
@@ -73,19 +78,21 @@ public class CabinSenseService extends ICabinSenseManager.Stub {
     private final ICabinSenseCallback mHalCallback = new ICabinSenseCallback.Stub() {
         @Override
         public void onAlertChanged(int level) {
-            final boolean shouldPushToVhal;
-            synchronized (mLock) {
-                mLatestAlertLevel = level;
-                mLastHalLevel = level;
-                // Avoid echo loop if this level already came from VHAL.
-                shouldPushToVhal = (mLastVhalLevel != level);
-                if (shouldPushToVhal) {
-                    mLastVhalLevel = level;
+            synchronized (mVhalDispatchLock) {
+                final boolean shouldPushToVhal;
+                synchronized (mLock) {
+                    mLatestAlertLevel = level;
+                    mLastHalLevel = level;
+                    // Avoid echo loop if this level already came from VHAL.
+                    shouldPushToVhal = (mLastVhalLevel != level);
+                    if (shouldPushToVhal) {
+                        mLastVhalLevel = level;
+                    }
                 }
-            }
-            Slog.i(TAG, "HAL callback onAlertChanged: level=" + level);
-            if (shouldPushToVhal) {
-                pushAlertToVhal(level);
+                Slog.i(TAG, "HAL callback onAlertChanged: level=" + level);
+                if (shouldPushToVhal) {
+                    pushAlertToVhal(level);
+                }
             }
         }
 
@@ -151,8 +158,17 @@ public class CabinSenseService extends ICabinSenseManager.Stub {
     public void start() {
         mWorkerHandler.post(() -> {
             connectToHal();
-            if (mPropertyManager != null) {
-                registerVhalCallback(mPropertyManager);
+            final CarPropertyManager propMgr;
+            final boolean released;
+            synchronized (mLock) {
+                released = mReleased;
+                propMgr = mPropertyManager;
+            }
+            if (released) {
+                return;
+            }
+            if (propMgr != null) {
+                registerVhalCallback(propMgr);
             } else {
                 connectToCarPropertyManagerAsync();
             }
@@ -167,6 +183,7 @@ public class CabinSenseService extends ICabinSenseManager.Stub {
         final Car car;
         synchronized (mLock) {
             mReleased = true;
+            mHalConnectGen++;
             hal = mHal;
             binder = mHalBinder;
             propMgr = mPropertyManager;
@@ -207,13 +224,19 @@ public class CabinSenseService extends ICabinSenseManager.Stub {
     }
 
     private void connectToHal() {
+        final long gen;
         synchronized (mLock) {
             if (mReleased) {
                 return;
             }
+            gen = mHalConnectGen;
         }
         final IBinder binder = ServiceManager.checkService(HAL_INSTANCE);
         if (binder == null) {
+            synchronized (mLock) {
+                mHal = null;
+                mHalBinder = null;
+            }
             Slog.w(TAG, "CabinSense AIDL HAL not yet available: " + HAL_INSTANCE);
             scheduleReconnect();
             return;
@@ -223,14 +246,23 @@ public class CabinSenseService extends ICabinSenseManager.Stub {
         try {
             binder.linkToDeath(mHalDeathRecipient, 0);
             hal.registerCallback(mHalCallback);
+            final boolean superseded;
             synchronized (mLock) {
-                if (mReleased) {
-                    unlinkQuietly(binder);
-                    return;
+                superseded = mReleased || mHalConnectGen != gen;
+                if (!superseded) {
+                    mHalBinder = binder;
+                    mHal = hal;
+                    mReconnectDelayMs = RECONNECT_INITIAL_MS;
                 }
-                mHalBinder = binder;
-                mHal = hal;
-                mReconnectDelayMs = RECONNECT_INITIAL_MS;
+            }
+            if (superseded) {
+                try {
+                    hal.unregisterCallback(mHalCallback);
+                } catch (RemoteException ignored) {
+                    // Binder may have died concurrently.
+                }
+                unlinkQuietly(binder);
+                return;
             }
             Slog.i(TAG, "Connected to " + HAL_INSTANCE);
         } catch (RemoteException e) {
@@ -254,11 +286,11 @@ public class CabinSenseService extends ICabinSenseManager.Stub {
     }
 
     private void connectToCarPropertyManagerAsync() {
-        mCar = Car.createCar(
+        final Car car = Car.createCar(
             mContext,
             mWorkerHandler,
             Car.CAR_WAIT_TIMEOUT_DO_NOT_WAIT,
-            (car, ready) -> {
+            (connectedCar, ready) -> {
                 if (!ready) {
                     Slog.w(TAG, "CarService disconnected; clearing CarPropertyManager");
                     synchronized (mLock) {
@@ -267,10 +299,11 @@ public class CabinSenseService extends ICabinSenseManager.Stub {
                     return;
                 }
                 final CarPropertyManager propMgr =
-                    (CarPropertyManager) car.getCarManager(Car.PROPERTY_SERVICE);
+                    (CarPropertyManager) connectedCar.getCarManager(Car.PROPERTY_SERVICE);
                 if (propMgr != null) {
                     synchronized (mLock) {
                         if (mReleased) {
+                            connectedCar.disconnect();
                             return;
                         }
                         mPropertyManager = propMgr;
@@ -278,15 +311,29 @@ public class CabinSenseService extends ICabinSenseManager.Stub {
                     registerVhalCallback(propMgr);
                 }
             });
+        synchronized (mLock) {
+            if (mReleased) {
+                if (car != null) {
+                    car.disconnect();
+                }
+                return;
+            }
+            mCar = car;
+        }
     }
 
     private void registerVhalCallback(CarPropertyManager propMgr) {
-        propMgr.registerCallback(
+        final boolean ok = propMgr.registerCallback(
             mVhalCallback,
             VENDOR_DRIVER_ALERT_LEVEL,
             CarPropertyManager.SENSOR_RATE_ONCHANGE);
-        Slog.i(TAG, "Subscribed to VENDOR_DRIVER_ALERT_LEVEL (0x"
-                + Integer.toHexString(VENDOR_DRIVER_ALERT_LEVEL) + ")");
+        if (ok) {
+            Slog.i(TAG, "Subscribed to VENDOR_DRIVER_ALERT_LEVEL (0x"
+                    + Integer.toHexString(VENDOR_DRIVER_ALERT_LEVEL) + ")");
+        } else {
+            Slog.e(TAG, "Failed to subscribe to VENDOR_DRIVER_ALERT_LEVEL (0x"
+                    + Integer.toHexString(VENDOR_DRIVER_ALERT_LEVEL) + ")");
+        }
     }
 
     private void pushAlertToVhal(int level) {

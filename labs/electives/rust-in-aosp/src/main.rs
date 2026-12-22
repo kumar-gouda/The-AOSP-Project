@@ -6,6 +6,12 @@
 use log::info;
 
 fn main() {
+    #[cfg(target_os = "android")]
+    logger::init(
+        logger::Config::default()
+            .with_tag_on_device("rust_native_daemon")
+            .with_max_level(log::LevelFilter::Info),
+    );
     info!("Rust native daemon initialized.");
     println!("[Rust Daemon] Initialized (build with Soong liblogger for logcat output).");
 }

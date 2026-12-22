@@ -1,4 +1,4 @@
-import React, {useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import clsx from 'clsx';
 import styles from './styles.module.css';
 
@@ -14,8 +14,7 @@ import styles from './styles.module.css';
  *
  * For the rare case of a purely browser-runnable snippet (plain JavaScript),
  * pass `runnableJs`. Only then is a real "Run" button offered, and it executes
- * in a sandboxed try/catch with captured console output. If `runnableJs` is
- * absent, no Run button is shown and nothing is faked.
+ * directly in the page JS context inside a try/catch (not an isolated sandbox).
  */
 export function TestRunner({
   cmd,
@@ -28,6 +27,13 @@ export function TestRunner({
   const [tab, setTab] = useState('cmd');
   const [copiedKey, setCopiedKey] = useState(null);
   const [runOutput, setRunOutput] = useState(null);
+  const copyTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
 
   const normalizedCommands = Array.isArray(commands) && commands.length > 0
     ? commands.map((entry, idx) =>
@@ -41,7 +47,8 @@ export function TestRunner({
     try {
       await navigator.clipboard.writeText(text);
       setCopiedKey(key);
-      setTimeout(() => setCopiedKey(null), 1500);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => setCopiedKey(null), 1500);
     } catch {
       setCopiedKey(null);
     }
@@ -66,15 +73,19 @@ export function TestRunner({
 
   return (
     <div className={styles.runner}>
-      <div className={styles.tabs}>
+      <div className={styles.tabs} role="tablist" aria-label={title}>
         <button
           type="button"
+          role="tab"
+          aria-selected={tab === 'cmd'}
           className={clsx(styles.tab, tab === 'cmd' && styles.tabActive)}
           onClick={() => setTab('cmd')}>
           Command{normalizedCommands && normalizedCommands.length > 1 ? 's' : ''}
         </button>
         <button
           type="button"
+          role="tab"
+          aria-selected={tab === 'out'}
           className={clsx(styles.tab, tab === 'out' && styles.tabActive)}
           onClick={() => setTab('out')}>
           Expected output
@@ -82,7 +93,7 @@ export function TestRunner({
       </div>
 
       {tab === 'cmd' ? (
-        <div className={styles.pane}>
+        <div className={styles.pane} role="tabpanel">
           {normalizedCommands ? (
             <>
               <div className={styles.head}>
@@ -134,7 +145,7 @@ export function TestRunner({
                 Run (JavaScript)
               </button>
               <span className={styles.runNote}>
-                Runs in your browser - safe, sandboxed snippets only.
+                Runs trusted author snippet directly in this page&apos;s JavaScript context (not isolated).
               </span>
             </div>
           ) : (
@@ -145,7 +156,7 @@ export function TestRunner({
           )}
         </div>
       ) : (
-        <div className={styles.pane}>
+        <div className={styles.pane} role="tabpanel">
           <pre className={styles.pre}>
             <code>{expect}</code>
           </pre>

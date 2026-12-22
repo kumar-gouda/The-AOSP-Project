@@ -45,9 +45,10 @@ export default function CompetencyMap() {
         verified against <code>{map.verifiedAgainst}</code>
       </p>
 
-      <div className={styles.filters}>
+      <div className={styles.filters} role="group" aria-label="Filter by competency tier">
         <button
           type="button"
+          aria-pressed={filter === 'all'}
           className={clsx(
             'button button--sm',
             filter === 'all' ? 'button--primary' : 'button--secondary',
@@ -59,6 +60,7 @@ export default function CompetencyMap() {
           <button
             key={t}
             type="button"
+            aria-pressed={filter === t}
             className={clsx(
               'button button--sm',
               filter === t ? 'button--primary' : 'button--secondary',

@@ -13,4 +13,14 @@ android_app {
     libs: [
         "android.car",
     ],
+    required: [
+        "privapp_allowlist_com.example.cabinsense.hmi.xml",
+    ],
+}
+
+prebuilt_etc {
+    name: "privapp_allowlist_com.example.cabinsense.hmi.xml",
+    src: "privapp-permissions-cabinsense.xml",
+    sub_dir: "permissions",
+    filename_from_src: true,
 }

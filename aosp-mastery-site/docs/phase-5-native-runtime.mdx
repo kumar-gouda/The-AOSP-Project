@@ -418,16 +418,16 @@ In Rust, the **Borrow Checker** validates object ownership, lifetimes, and refer
       desc: 'Inspect detailed post-mortem native crash dumps, register states, stack backtraces, and memory maps.',
       command: '# List recent crash tombstones:\nadb shell ls -lt /data/tombstones/\n\n# Read the most recent tombstone:\nadb shell cat /data/tombstones/tombstone_00 | head -n 45',
       output: `*** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
-Build fingerprint: 'google/cf_x86_64_phone/vsoc_x86_64:14/...'
+Build fingerprint: 'google/cf_x86_64_phone/vsoc_x86_64:17/...'
 Revision: '0'
 ABI: 'x86_64'
-Timestamp: 2024-05-20 14:02:10.402
+Timestamp: 2026-09-27 14:02:10.402
 pid: 18402, tid: 18402, name: my_daemon  >>> /system/bin/my_daemon <<<
 signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0
     rax 0000000000000000  rbx 00007ffe40201000 ...
 backtrace:
       #00 pc 0000000000001420  /system/bin/my_daemon (main+32)
-      #01 pc 0000000000049102  /apex/com.android.runtime/bin/bionic/libc.so (__libc_init+114)`,
+      #01 pc 0000000000049102  /apex/com.android.runtime/lib64/bionic/libc.so (__libc_init+114)`,
       tip: 'Android saves the last 50 native crashes in /data/tombstones/. Whenever a native service dies with SIGSEGV or SIGABRT, the tombstone has the exact instruction pointer (pc) and call stack.',
     },
     {
@@ -479,10 +479,10 @@ pid: 18402, tid: 18402, name: my_daemon  >>> /system/bin/my_daemon <<<
     question: 'Why does Android compile native code against Bionic libc instead of GNU glibc?',
     options: [
       'BSD license, small footprint, and a Treble-aware dynamic linker.',
-      'glibc lacks ARM64 calling conventions and BTI/PAC support.',
-      'GNU glibc requires a full POSIX shared-memory daemon and desktop JVM runtime to resolve dynamic library dependencies.',
-      'Bionic eliminates all system call transitions by statically linking the Linux kernel headers directly into every app binary.',
-],
+      'glibc lacks ARM64 calling conventions and modern BTI/PAC support.',
+      'glibc requires a desktop JVM runtime to resolve shared libraries.',
+      'Bionic avoids syscalls by linking kernel headers into every app.',
+    ],
     answer: 0,
     explain:
       'Bionic was engineered specifically for Android to provide a permissive BSD license, minimal memory footprint, and specialized dynamic linking for mobile hardware.',
@@ -493,11 +493,11 @@ pid: 18402, tid: 18402, name: my_daemon  >>> /system/bin/my_daemon <<<
   quiz={{
     question: 'What is the role of dex2oat in the Android Runtime?',
     options: [
-      'It converts Android.bp files into Ninja graphs.',
+      'It compiles Android.bp manifests into parallel Ninja build graphs.',
       'It compiles DEX bytecode into native .odex/.oat machine code.',
-      'It bridges Java RuntimeExceptions into native C++ ScopedAStatus objects across the Zygote JNI boundary at startup.',
-      'It signs APK v3/v4 certificates during install.',
-],
+      'It marshals Java exceptions into C++ ScopedAStatus Binder calls.',
+      'It verifies APK v3/v4 signing certificates during app installation.',
+    ],
     answer: 1,
     explain:
       'dex2oat is the Ahead-Of-Time compiler in ART that translates DEX bytecode into optimized native machine code for the target CPU.',
@@ -573,7 +573,7 @@ int main() {
 
 ## Reward
 
-<Reward xp="500" badge="Native Daemon Engineer" />
+<Reward xp={500} badge="Native Daemon Engineer" />
 
 <Troubleshooting
   items={[

@@ -9,6 +9,7 @@ const TRACK_FILTERS = [
   {key: 'all', label: 'All Tracks'},
   {key: 'core', label: 'Core Only'},
   {key: 'framework', label: 'Core + Track A (Framework)'},
+  {key: 'hmi', label: 'Core + Track B (HMI)'},
   {key: 'bsp', label: 'Core + Track C (BSP/Kernel)'},
   {key: 'integration', label: 'Core + Track E (Hardening)'},
 ];
@@ -47,7 +48,9 @@ export default function Roadmap() {
     const map = siteConfig.customFields.competencyMap;
     return map.phases.map((phase) => ({
       id: phase.docId,
-      num: phase.spinePhase === '-1' ? 'Phase -1' : `Phase ${phase.spinePhase}`,
+      num: /^[A-Z]+$/.test(String(phase.spinePhase))
+        ? `Track ${phase.spinePhase}`
+        : `Phase ${phase.spinePhase}`,
       title: phase.title,
       subtitle: phase.subtitle || phase.title,
       track: phase.track,
@@ -89,6 +92,7 @@ export default function Roadmap() {
           <button
             key={f.key}
             type="button"
+            aria-pressed={selectedTrack === f.key}
             className={clsx(
               'button button--sm',
               selectedTrack === f.key ? 'button--primary' : 'button--secondary',

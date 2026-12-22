@@ -88,8 +88,8 @@ The Capstone synthesizes every discipline mastered across the curriculum:
       term: 'Project Spine',
       fullName: 'Curriculum Evidence Repository',
       pronunciation: 'project spine',
-      plainEnglish: 'The structured public Git repository containing verbatim command logs, test results, code diffs, and design documents across all 17 phases.',
-      aospContext: 'Serves as an undeniable portfolio of platform competence, organized into phases/00-basecamp/ through phases/15-capstone/.',
+      plainEnglish: 'The structured public Git repository containing verbatim command logs, test results, code diffs, and design documents across the 19 curriculum units.',
+      aospContext: 'Serves as an undeniable portfolio of platform competence, organized around labs/core/, labs/tracks/ (CabinSense), and reproducible test scripts.',
     },
     {
       term: 'Competency Rubric',
@@ -149,41 +149,41 @@ The Capstone synthesizes every discipline mastered across the curriculum:
 
 ---
 
-## 3. The Full-Stack Architecture of a Capstone Feature
+## 3. The Full-Stack Architecture of the `CabinSense` Capstone Slice
 
-Your capstone feature must traverse the entire Android stack. Here is the reference architecture of a production-grade vertical slice:
+Your capstone proves you can integrate and verify the **`CabinSense` AAOS vertical slice** across contiguous platform layers:
 
-```
+![CabinSense End-to-End AAOS Architecture](/img/cabinsense-architecture.svg)
+
+```text
 +-----------------------------------------------------------------------------------+
-| 1. Client App Layer (Kotlin / Java)                                               |
-|    MainActivity -> EnterpriseSecurityManager.getHardwareEntropy()                  |
+| 1. Track B AAOS HMI Layer (com.example.cabinsense.hmi)                            |
+|    CabinSenseActivity (distractionOptimized=true) + CabinSenseHmiRRO              |
+|      - Subscribes via CarPropertyManager to VENDOR_DRIVER_ALERT_LEVEL (0x21400101)|
+|      - Holds privapp-permissions-cabinsense.xml (CAR_VENDOR_EXTENSION)            |
 +-----------------------------------------+-----------------------------------------+
-                                          | Context.getSystemService()
+                                          | CarPropertyManager (VHAL Property)
                                           v
 +-----------------------------------------------------------------------------------+
-| 2. Platform Framework Layer (system_server - UID 1000)                            |
-|    EnterpriseSecurityService.java (extends SystemService)                         |
-|      - Enforces permission: android.permission.ACCESS_HARDWARE_ENTROPY           |
-|      - Calls Binder.clearCallingIdentity()                                        |
-|      - Talks to HAL client proxy: aid::android::hardware::entropy::IEntropy       |
+| 2. AAOS Vehicle HAL & CarService Layer (com.android.car / carservice_app)         |
+|    CabinSenseService.java  <-->  FakeVehicleHardware / IVehicleHardware           |
+|      - Direct Java AIDL client to ICabinSense/default (linkToDeath + backoff)     |
+|      - Serializes VHAL updates with echo-loop guard (mVhalDispatchLock -> mLock)  |
 +-----------------------------------------+-----------------------------------------+
                                           | Treble Seam (/dev/binder IPC)
                                           v
 +-----------------------------------------------------------------------------------+
-| 3. Hardware Abstraction Layer (/vendor partition)                                 |
-|    vendor.entropy-service (C++ or Rust AIDL HAL with @VintfStability)             |
+| 3. Vendor AIDL HAL Layer (/vendor partition)                                      |
+|    android.hardware.cabinsense-service (@VintfStability, libbinder_ndk)           |
+|      - Registered as android.hardware.cabinsense.ICabinSense/default              |
 |      - Declared in /vendor/etc/vintf/manifest.xml                                 |
-|      - Enforced by SELinux: vendor_entropy.te                                     |
-|      - Calls ioctl(fd, ENTROPY_GET_BYTES) on kernel device node                   |
+|      - Enforced by SELinux: public/ + private/ + vendor_hal/ (Core c06)           |
 +-----------------------------------------+-----------------------------------------+
-                                          | VFS POSIX System Calls (/dev/entropy_hw)
+                                          | Optional Track C (BSP / Kernel)
                                           v
 +-----------------------------------------------------------------------------------+
-| 4. Linux Kernel Layer (EL1 / GKI ACK)                                             |
-|    entropy_driver.c (Platform Character Driver matched via Device Tree)           |
-|      - Binds to DT node: compatible = "acme,hardware-entropy"                     |
-|      - Implements file_operations (unlocked_ioctl, read)                          |
-|      - Safely copies data to userspace using copy_to_user()                       |
+| 4. Linux Kernel Layer (EL1 / ACK android17-6.18 GKI)                              |
+|    hello_kmod.c / gpio_sensor_driver.c (mock platform driver, void remove())      |
 +-----------------------------------------------------------------------------------+
 ```
 
@@ -197,10 +197,10 @@ When you submit your Capstone for review, an AOSP mentor or peer will verify the
   title="The Official Capstone Evaluation Rubric"
   code={`# 1. Clean Compilation & Boot
 - Target builds from source with zero compiler errors.
-- Target boots successfully on Cuttlefish (cf_x86_64_phone) or Pixel hardware.
+- Target boots on AAOS Cuttlefish (aosp_cf_x86_64_auto-aosp_current-userdebug).
 
 # 2. Automated Compatibility Tests (CTS / VTS)
-- Defined VTS test suite (e.g., VtsHalEntropyTargetTest) passes 100% green.
+- Defined HAL/VHAL/CarService checks pass (SELinux Enforcing).
 - SELinux security test (CtsSecurityHostTestCases) passes under Enforcing mode.
 
 # 3. Comprehensive Documentation & Reproduction
@@ -208,7 +208,7 @@ When you submit your Capstone for review, an AOSP mentor or peer will verify the
 - Prerequisites, environment setup, and lunch targets explicitly stated.
 
 # 4. Multi-Layer Full-Stack Seam
-- Touches at least 4 contiguous layers: Kernel, HAL, Framework, App.
+- Touches at least 4 contiguous layers: HAL, VHAL, CarService, HMI (+ optional Kernel).
 - Justifies why untouched layers were omitted.
 
 # 5. Cryptographic Authorship Integrity
@@ -220,7 +220,7 @@ When you submit your Capstone for review, an AOSP mentor or peer will verify the
   annotations={[
     {
       line: 1,
-      comment: "Criterion 1: Zero build breakage. The code must compile cleanly under modern Clang.",
+      comment: "Criterion 1: Zero build breakage. The code must compile cleanly under modern Clang/Soong.",
     },
     {
       line: 5,
@@ -249,23 +249,29 @@ When you submit your Capstone for review, an AOSP mentor or peer will verify the
 
 ## 5. Automated Acceptance Testing
 
-Run the combined acceptance test suite locally before pushing your public pull request:
+Run the combined acceptance checks locally on your AAOS Cuttlefish target before pushing your public pull request (illustrative expected output — author-run pending on an AOSP checkout):
 
 <TestRunner
-  title="Execute Capstone CTS/VTS Acceptance Test Plan"
+  title="Execute CabinSense Capstone Acceptance Checks"
   cmd={`# 1. Verify SELinux is enforcing
 adb shell getenforce
 
-# 2. Run consolidated acceptance test plan across HAL and Framework
-atest -m VtsHalEntropyTargetTest CtsSecurityHostTestCases FrameworksServicesTests:EnterpriseSecurityServiceTest`}
-  expect={`Enforcing
-Summary
--------
-arm64-v8a VtsHalEntropyTargetTest: PASSED (2/2)
-x86_64 CtsSecurityHostTestCases: PASSED (4/4)
-arm64-v8a FrameworksServicesTests: PASSED (3/3)
+# 2. Verify HAL & VHAL AIDL services are registered and inspect live state
+adb shell service list | grep -E "cabinsense|IVehicle"
+adb shell dumpsys android.hardware.cabinsense.ICabinSense/default
+adb shell dumpsys android.hardware.automotive.vehicle.IVehicle/default --get 0x21400101
 
-All 9 acceptance tests passed! (100% Green)`}
+# 3. Run defined CTS/VTS/GTest modules (add your VTS target once frozen)
+atest CtsSecurityHostTestCases cabinsense_hal_test`}
+  expect={`Enforcing
+android.hardware.automotive.vehicle.IVehicle/default: [...]
+android.hardware.cabinsense.ICabinSense/default: [...]
+CabinSense AIDL HAL
+  monitoring_enabled: true
+  alert_level:        2
+  active_callbacks:   1
+...
+Summary: PASSED (expected — author-run pending on AOSP checkout)`}
 />
 
 ---
@@ -281,7 +287,7 @@ git config --global gpg.format ssh
 git config --global user.signingkey ~/.ssh/id_ed25519.pub
 
 # 2. Make a signed commit
-git commit -S -m "capstone: Implement full-stack hardware entropy subsystem"
+git commit -S -m "capstone: Implement end-to-end CabinSense AAOS vertical slice"
 
 # 3. Verify signature locally
 git log --show-signature -1
@@ -290,30 +296,25 @@ git log --show-signature -1
 Once pushed to GitHub, your commits will feature the verified cryptographic badge:
 
 ```
-[ Verified ] capstone: Implement full-stack hardware entropy subsystem
+[ Verified ] capstone: Implement end-to-end CabinSense AAOS vertical slice
 ```
 
 ---
 
 ## 7. Structure of the Public Spine Repository
 
-Organize your public repository cleanly so reviewers can navigate your progression:
+Organize your public repository cleanly so reviewers can navigate your progression (matching `labs/` in this repo):
 
-```
-aosp-mastery-spine/
-├── README.md                      <-- Executive summary & reproduction instructions
-├── verify_capstone.sh             <-- Single script to build & run acceptance tests
-├── capstone/                      <-- Source code for full-stack feature
-│   ├── kernel/                    <-- Driver C source & DTS node
-│   ├── hal/                       <-- AIDL interface, C++ HAL, VINTF XML, VTS test
-│   ├── framework/                 <-- SystemService, Context wrapper, unit test
-│   ├── sepolicy/                  <-- .te policy, file_contexts, service_contexts
-│   └── app/                       <-- Sample Android test application
-└── phases/                        <-- Verifiable artifacts from Phases 0 to 14
-    ├── 00-basecamp/RESULTS.md
-    ├── 01-systems/RESULTS.md
-    ├── 06-aidl-hal/RESULTS.md
-    └── ...
+```text
+The-AOSP-Project/
+├── README.md                          <-- Executive summary & verification scope table
+└── labs/
+    ├── verify.sh                      <-- Automated host verification suite
+    ├── core/                          <-- c00–c07 (C++ on-ramp, RingBuffer, IPC, SELinux, debug)
+    └── tracks/
+        ├── track-a-framework-middleware/  <-- host-core, AIDL HAL, JNI lab, VHAL, CarService
+        ├── track-b-hmi-systemui/          <-- CabinSenseActivity, RRO, privapp allowlist, Scalable UI
+        └── track-c-bsp-kernel/            <-- Optional ACK 6.18 GKI, kmod, platform driver
 ```
 
 ---
@@ -323,27 +324,27 @@ aosp-mastery-spine/
   tools={[
     {
       name: "atest <TestModule> --verbose",
-      command: "atest VtsHalEntropyTargetTest -- --log-level-display VERBOSE",
-      whatItDoes: "Invokes Trade Federation to build, push, and execute end-to-end device integration tests with real-time test log streaming.",
-      whenToUse: "Verify your custom HAL or system service against official CTS/VTS assertions before publishing your public repository."
+      command: "atest cabinsense_hal_test -- --log-level-display VERBOSE",
+      whatItDoes: "Invokes Trade Federation to build, push, and execute device integration tests with real-time test log streaming.",
+      whenToUse: "Verify your AIDL HAL, VTS, or CTS checks under SELinux Enforcing before publishing your capstone evidence."
     },
     {
-      name: "lshal --types=all --init-vintf",
-      command: "lshal --types=all --init-vintf",
-      whatItDoes: "Audits all registered HAL services and verifies compatibility against device and framework VINTF manifests.",
-      whenToUse: "Diagnose why your AIDL HAL service is not recognized by system_server or why VINTF boot checks fail."
+      name: "service list + dumpsys (AIDL HAL)",
+      command: "adb shell service list | grep -E 'cabinsense|IVehicle' && adb shell dumpsys android.hardware.cabinsense.ICabinSense/default",
+      whatItDoes: "Verifies AIDL HAL registration with main servicemanager and prints live callback/alert state (note: lshal is for legacy HIDL).",
+      whenToUse: "Diagnose why CarService cannot connect to ICabinSense/default or why VHAL updates do not propagate."
     },
     {
-      name: "dumpsys activity service",
-      command: "dumpsys activity service EntropyService",
-      whatItDoes: "Dumps the live internal memory state, registered client callbacks, and Binder call statistics of your custom SystemService.",
-      whenToUse: "Inspect whether your system service is alive, registered in ServiceManager, and responding to client requests."
+      name: "dumpsys IVehicle (VHAL Property)",
+      command: "adb shell dumpsys android.hardware.automotive.vehicle.IVehicle/default --get 0x21400101",
+      whatItDoes: "Reads the live VENDOR_DRIVER_ALERT_LEVEL (0x21400101) value stored inside the AAOS Vehicle HAL.",
+      whenToUse: "Split-test whether a missing HMI update stopped between HAL→CarService or between VHAL→CabinSenseActivity."
     },
     {
       name: "dmesg streaming log filter",
-      command: "adb shell dmesg -w | grep -E 'avc:|binder:|hw_entropy'",
-      whatItDoes: "Streams real-time kernel messages, SELinux policy violations, and driver printks as test cases execute.",
-      whenToUse: "Catch silent driver faults, kernel panics, or SELinux permission denials during end-to-end integration tests."
+      command: "adb shell dmesg -w | grep -E 'avc:|binder:|hello_kmod'",
+      whatItDoes: "Streams real-time kernel messages, SELinux AVC denials, and optional driver printks as test cases execute.",
+      whenToUse: "Catch SELinux policy violations or kernel faults during end-to-end integration tests."
     }
   ]}
 />
@@ -353,26 +354,26 @@ aosp-mastery-spine/
   traps={[
     {
       trap: "Cross-partition AIDL interface drift",
-      symptom: "App calls system service, but system service crashes with Binder transaction failed or BAD_TYPE (-32).",
-      why: "The AIDL parcelable or method signature was edited in the system partition without re-generating and re-flashing the vendor HAL binaries.",
-      fix: "Always maintain frozen AIDL interfaces (@VintfStability) or re-build both images simultaneously using m && fastboot flashall."
+      symptom: "CarService calls the HAL, but transactions fail with BAD_TYPE (-32) or version mismatch.",
+      why: "The AIDL parcelable or method signature was edited without freezing/updating aidl_api/ and re-flashing both partitions.",
+      fix: "Freeze AIDL interfaces (@VintfStability) via m android.hardware.cabinsense-freeze-api and rebuild both system and vendor images."
     },
     {
-      trap: "SELinux domain transition deadlocks across layers",
-      symptom: "The client app hangs indefinitely on getSystemService() or receives null.",
-      why: "The app domain (untrusted_app) lacks binder_call permission to system_server, or system_server lacks permission to talk to vendor_hal.",
-      fix: "Run dmesg | grep avc to check for missing allow rules. Author explicit binder_call() and hal_client_domain() macros in sepolicy."
+      trap: "SELinux domain transition or client-permission denials",
+      symptom: "CabinSenseService fails to find ICabinSense/default, or privapp-permissions enforcement crashes boot.",
+      why: "carservice_app lacks hal_client_domain(carservice_app, hal_cabinsense) or CabinSenseHmiApp lacks privapp-permissions-cabinsense.xml.",
+      fix: "Run dmesg | grep avc for SELinux denials and include privapp-permissions-cabinsense.xml in /system/etc/permissions/."
     },
     {
       trap: "Assuming host environment variables in test scripts",
       symptom: "Reviewer clones your repository and the automated verification script fails with 'command not found' or 'ANDROID_BUILD_TOP: unbound variable'.",
       why: "Scripts relied on host workstation shell configuration (.bashrc) instead of hermetic, relative-path invocations.",
-      fix: "Test your entire clone and build sequence inside a fresh, isolated Docker container before publishing your Project Spine."
+      fix: "Test your clone and build sequence inside a fresh container/VM before publishing your evidence repo."
     },
     {
       trap: "Uninitialized parcelable fields in AIDL data types",
-      symptom: "VTS test passes on local C++ build but crashes with SIGSEGV or garbage values when invoked from Java client.",
-      why: "C++ struct fields in AIDL parcelables without default initializers contain random stack memory.",
+      symptom: "Tests pass on a local C++ build but produce garbage values when invoked from Java CarService.",
+      why: "C++ struct fields in AIDL parcelables without default initializers contain indeterminate memory.",
       fix: "Always provide explicit default values in AIDL parcelable definitions (e.g. int status = 0; boolean enabled = false;)."
     }
   ]}
@@ -384,16 +385,16 @@ aosp-mastery-spine/
 
 <Checkpoint
   quiz={{
-    question: 'Why does the AOSP Mastery curriculum strictly mandate that the Capstone is reviewer-graded rather than self-graded?',
+    question: 'Why does the AOSP Mastery curriculum require the Capstone to be reviewer-verifiable rather than self-graded?',
     options: [
-      'Because browser-based grading sandboxes cannot spin up Cuttlefish KVM instances cheaply enough to host automated CTS/VTS runs.',
-      'Real credibility requires public, reproducible code verified by others with CTS/VTS.',
-      'Because Google mandates an accredited online multiple-choice exam before granting contributor access to android-review.googlesource.com.',
-      'Because Git commit signing only renders the GitHub Verified badge when an external reviewer merges a pull request on a public fork.',
-],
+      'Browser sandboxes cannot run Cuttlefish KVM instances for real CTS/VTS runs.',
+      'Real credibility requires public, reproducible code verified with CTS/VTS.',
+      'Google requires an online exam before granting access to Android Gerrit.',
+      'Signed commits only show Verified badges after an external PR merge.',
+    ],
     answer: 1,
     explain:
-      'The core philosophy of this curriculum is stranger-verifiable evidence. An engineer who claims they understand Android must be able to present a public Git repository that any engineer in the world can clone and verify. Objective test suites (CTS/VTS) and external peer review eliminate all ambiguity.',
+      'Stranger-verifiable evidence is the core bar of this curriculum: anyone should be able to clone your repository, follow the README, and confirm green test results independently.',
   }}
 />
 
@@ -403,22 +404,20 @@ aosp-mastery-spine/
 
 <BreakIt
   items={[
-    'Symptom: A reviewer reports that the test suite fails when following your README on a fresh machine. Cause: Your README assumed pre-existing environment variables (e.g., ANDROID_PRODUCT_OUT) or uncommitted local patches. Fix: Clone your repo into a brand new VM or container and follow your README step-by-step from scratch.',
-    'Symptom: GitHub shows "Unverified" next to your capstone commits. Cause: The email address in your Git commit (git config user.email) does not match the email associated with your verified GPG/SSH key on your GitHub account. Fix: Ensure git config user.email matches your GitHub verified email address.',
-    'Symptom: VTS passes when SELinux is Permissive, but fails when Enforcing. Cause: Missing allow rules in sepolicy for the test client domain. Fix: Run dmesg | grep avc and author proper allow rules in vendor_entropy.te.',
+    'Symptom: A reviewer reports that verify.sh or build steps fail on a fresh machine. Cause: The README assumed pre-existing environment variables (e.g., ANDROID_PRODUCT_OUT) or uncommitted patches. Fix: Clone into a clean VM/container and follow the README verbatim.',
+    'Symptom: GitHub shows "Unverified" next to your capstone commits. Cause: git config user.email does not match the email bound to your GPG/SSH signing key. Fix: Align git config user.email with your verified GitHub key.',
+    'Symptom: CabinSense works when SELinux is Permissive, but fails when Enforcing. Cause: Missing allow rules across public/, private/carservice_app.te, or vendor_hal/. Fix: Run dmesg | grep avc and add minimal Treble-compliant rules.',
   ]}
 />
 
 <TrialErrorLab
-  title="Hands-on Lab: Trace and Resolve an End-to-End Fault from App to Kernel Driver"
-  goal="Trace an end-to-end failure where an Android app invokes EntropyManager.getRandomBytes(), receives an exception, and diagnose whether the root cause is in Java, AIDL IPC, C++ HAL, or kernel driver."
-  experiment="Simulate a driver-level memory copy failure by making the kernel driver read operation return -EFAULT, install the client APK, and tap 'Generate Random Bytes'."
-  expectedError={`W/EntropyManager: RemoteException during getRandomBytes()
-E/EntropyHAL: Failed to read from /dev/hw_entropy: Bad address (-14)
-E/AndroidRuntime: FATAL EXCEPTION: main
-java.lang.IllegalStateException: Hardware entropy read failed`}
-  diagnosis="The crash propagated upward through 4 system boundaries: Kernel driver returned -EFAULT (-14) -> C++ AIDL HAL caught the errno and returned ScopedAStatus::fromServiceSpecificError() -> system_server caught the Binder exception and rethrew IllegalStateException -> App crashed with uncaught runtime exception."
-  fix="Inspect dmesg | grep hw_entropy to see kernel driver logs. Fix the buffer pointer in copy_to_user(), rebuild the kernel module, and verify end-to-end functionality with atest VtsHalEntropyTargetTest."
+  title="Hands-on Lab: Trace an End-to-End CabinSense Alert Drop (HAL → VHAL → HMI)"
+  goal="Diagnose where alert level CRITICAL (3) stopped when CabinSenseActivity stays stuck on WARN (2)."
+  experiment="Inject alert level 3 into the HAL (or inspect dumpsys across layers) while CarService lacks write access or VHAL rejects the property update."
+  expectedError={`W/CabinSenseService: CarPropertyManager unavailable; cannot push HAL alert to VHAL
+E/CabinSenseService: Failed to propagate HAL alert level to VHAL`}
+  diagnosis="Splitting the check at each IPC boundary reveals whether the drop occurred in ICabinSense/default (HAL), CabinSenseService (CarService bridge), IVehicle/default (VHAL 0x21400101), or CabinSenseActivity (HMI)."
+  fix="Verify ICabinSense/default with dumpsys, confirm IVehicle/default --get 0x21400101 updates, check privapp-permissions-cabinsense.xml for CAR_VENDOR_EXTENSION, and inspect logcat -s CabinSenseService CabinSenseHmi."
 />
 
 ---

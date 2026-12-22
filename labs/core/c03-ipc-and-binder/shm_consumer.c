@@ -11,6 +11,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 #include <semaphore.h>
+#include <errno.h>
 
 #define SHM_NAME "/aosp_mastery_shm"
 #define SEM_MUTEX "/aosp_sem_mutex"
@@ -26,6 +27,13 @@ int main(void) {
     int shm_fd = shm_open(SHM_NAME, O_RDWR, 0660);
     if (shm_fd == -1) {
         perror("shm_open failed. Ensure producer has run first");
+        return 1;
+    }
+
+    struct stat st;
+    if (fstat(shm_fd, &st) == -1 || st.st_size < (off_t)sizeof(struct ShmPayload)) {
+        fprintf(stderr, "Shared memory object is smaller than struct ShmPayload\n");
+        close(shm_fd);
         return 1;
     }
 
@@ -45,7 +53,16 @@ int main(void) {
         return 1;
     }
 
-    sem_wait(sem);
+    while (sem_wait(sem) == -1) {
+        if (errno != EINTR) {
+            perror("sem_wait failed");
+            sem_close(sem);
+            munmap(shm_ptr, sizeof(struct ShmPayload));
+            close(shm_fd);
+            return 1;
+        }
+    }
+    shm_ptr->message[sizeof(shm_ptr->message) - 1] = '\0';
     printf("[Consumer] Read sequence %u: '%s'\n", shm_ptr->sequence_id, shm_ptr->message);
     sem_post(sem);
 

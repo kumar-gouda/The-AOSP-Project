@@ -137,6 +137,7 @@ export function CompleteButton({unitId, xp = 40, label = 'Mark unit complete'}) 
 export function ProgressPanel() {
   const {state, mounted, reset, exportJson, importJson} = useProgress();
   const [message, setMessage] = useState('');
+  const fileInputRef = React.useRef(null);
   const count = useMemo(
     () => Object.keys(state.completed).length,
     [state.completed],
@@ -149,12 +150,13 @@ export function ProgressPanel() {
     a.href = url;
     a.download = 'aosp-mastery-progress.json';
     a.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
     setMessage('Exported aosp-mastery-progress.json');
   };
 
   const onImport = (event) => {
-    const file = event.target.files && event.target.files[0];
+    const input = event.target;
+    const file = input.files && input.files[0];
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
@@ -163,7 +165,13 @@ export function ProgressPanel() {
         setMessage('Progress imported.');
       } catch (err) {
         setMessage(`Import failed: ${err.message}`);
+      } finally {
+        input.value = '';
       }
+    };
+    reader.onerror = () => {
+      setMessage('Import failed: could not read file.');
+      input.value = '';
     };
     reader.readAsText(file);
   };
@@ -186,15 +194,21 @@ export function ProgressPanel() {
           disabled={!mounted}>
           Export JSON
         </button>
-        <label className="button button--secondary button--sm">
+        <button
+          type="button"
+          className="button button--secondary button--sm"
+          onClick={() => fileInputRef.current?.click()}
+          disabled={!mounted}>
           Import JSON
-          <input
-            type="file"
-            accept="application/json,.json"
-            onChange={onImport}
-            hidden
-          />
-        </label>
+        </button>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="application/json,.json"
+          aria-label="Import progress JSON file"
+          onChange={onImport}
+          hidden
+        />
         <button
           type="button"
           className="button button--secondary button--sm"

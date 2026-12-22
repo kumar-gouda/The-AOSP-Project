@@ -9,9 +9,11 @@ PRODUCT_MANUFACTURER := CustomOEM
 $(call inherit-product, $(SRC_TARGET_DIR)/product/core_64_bit.mk)
 $(call inherit-product, $(SRC_TARGET_DIR)/product/full_base_telephony.mk)
 
-# Include HAL service binaries and VINTF manifests
+# Include CabinSense HAL service binary and optional AAOS HMI/RRO packages
 PRODUCT_PACKAGES += \
-    android.hardware.custom-service
+    android.hardware.cabinsense-service \
+    CabinSenseHmiApp \
+    CabinSenseHmiRRO
 
 # Device overlays
 DEVICE_PACKAGE_OVERLAYS += device/custom/generic_soc/overlay

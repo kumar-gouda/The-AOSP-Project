@@ -30,9 +30,13 @@ test('validateImportedProgress rejects malformed payloads including empty object
   assert.throws(() => validateImportedProgress({version: 9, xp: 10, completed: {}}), /version/);
   assert.throws(() => validateImportedProgress({xp: -5, completed: {}}), /xp/);
   assert.throws(() => validateImportedProgress({xp: Number.NaN, completed: {}}), /xp/);
+  assert.throws(() => validateImportedProgress({xp: 1e308, completed: {}}), /xp/);
+  assert.throws(() => validateImportedProgress({xp: 12.5, completed: {}}), /xp/);
   assert.throws(() => validateImportedProgress({xp: 100, completed: []}), /completed/);
   assert.throws(() => validateImportedProgress({xp: 100, completed: {'phase-0': 'yes'}}), /phase-0/);
   assert.throws(() => validateImportedProgress({xp: 100, completed: {'': true}}), /completed/);
+  assert.throws(() => validateImportedProgress({xp: 100, completed: {'   ': true}}), /completed/);
+  assert.throws(() => validateImportedProgress({xp: 100, completed: {constructor: true}}), /constructor/);
 });
 
 test('validateImportedProgress accepts valid v1 and v2 payloads', () => {
@@ -47,9 +51,10 @@ test('validateImportedProgress accepts valid v1 and v2 payloads', () => {
 test('normalizeState floors valid xp, keeps only true entries, and handles invalid input', () => {
   assert.deepEqual(normalizeState(null), EMPTY_STATE);
   assert.deepEqual(
-    normalizeState({xp: 125.9, completed: {'phase-0': true, 'phase-1': false, bad: 'true'}}),
+    normalizeState({xp: 125.9, completed: {'phase-0': true, 'phase-1': false, bad: 'true', '   ': true, constructor: true}}),
     {version: 2, xp: 125, completed: {'phase-0': true}},
   );
+  assert.deepEqual(normalizeState({xp: 1e308, completed: {}}), EMPTY_STATE);
 });
 
 test('competency map schema loads cleanly with expected counts', () => {

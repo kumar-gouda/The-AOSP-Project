@@ -312,7 +312,7 @@ Rebooting                                          OKAY [  0.002s]`,
       desc: 'The official browser-based recovery tool for restoring stock Google firmware via WebUSB.',
       command: '# Put phone into bootloader mode and connect via USB:\nadb reboot bootloader\n# Navigate in Google Chrome to: https://flash.android.com',
       output: `[Device Detected: Pixel 8 (husky)]
-[Selected Build: Android 14.0.0 (Latest Public Release)]
+[Selected Build: Android 17 (Illustrative Public Release)]
 [Wiping Userdata: YES]
 [Flashing All Partitions...]
 [Device Restored Successfully]`,
@@ -327,10 +327,10 @@ Rebooting                                          OKAY [  0.002s]`,
   title="Phase 12 Pixel Hardware Bring-Up Traps & Gotchas"
   traps={[
     {
-      name: 'The Custom ROM "fastboot flashing lock" Hard Brick',
-      symptom: 'The phone powers on, immediately shows a black screen with "Your device is corrupt. It can\'t be trusted and will not boot", and completely shuts down. USB fastboot no longer responds.',
-      cause: 'You ran "fastboot flashing lock" on an image signed with AOSP development test keys. Because test keys do not match Google\'s hardware-fused production keys, AVB rejects the image and refuses to boot. Because the bootloader is now locked, it also refuses to flash anything over USB!',
-      fix: 'CRITICAL RULE: NEVER lock the bootloader on self-compiled AOSP builds! Keep the bootloader unlocked for the lifetime of your development device.',
+      name: 'The Custom ROM "fastboot flashing lock" Trap',
+      symptom: 'The phone shows "Your device is corrupt. It can\'t be trusted and will not boot" and refuses to boot or accept unsigned flashes.',
+      cause: 'You ran "fastboot flashing lock" on an image signed with AOSP development test keys that do not match the fused/verified key. Fastboot still responds on a locked Pixel bootloader, but rejects unsigned flashes — and if OEM unlocking was also disabled, you cannot unlock it again to recover.',
+      fix: 'CRITICAL RULE: NEVER lock the bootloader on self-compiled AOSP builds (unless using your own custom AVB key enrolled via avb_custom_key). Keep the bootloader unlocked on development devices.',
     },
     {
       name: 'Missing -w (Userdata Wipe) Encryption Loop',
@@ -355,11 +355,11 @@ Rebooting                                          OKAY [  0.002s]`,
   quiz={{
     question: 'Why must you NEVER execute `fastboot flashing lock` after flashing self-built custom AOSP images on a Pixel?',
     options: [
-      'Locking forces a wipe that corrupts vendor_boot.',
-      'Because the Pixel bootloader permanently disables USB fastboot and adb protocols the moment lock succeeds, even in rescue mode.',
+      'Locking wipes vendor_boot and clears all dynamic partition tables.',
+      'Locking permanently disables USB fastboot even in rescue mode.',
       'AVB checks against Google keys; test-signed builds fail to boot and can brick the device.',
-      'Because locking strips the GKI kernel modules from boot_a and requires an active Play Services account to re-download signed images.',
-],
+      'Locking strips GKI modules from boot_a until Play Services signs them.',
+    ],
     answer: 2,
     explain:
       'This is the number one cause of hard-bricked development phones. Locking the bootloader turns on strict hardware AVB verification. If the boot image signature does not chain back to Google’s hardware fused root-of-trust, the bootloader rejects the image. If OEM Unlocking is disabled, you cannot unlock it again over USB, turning the device into a paperweight.',
