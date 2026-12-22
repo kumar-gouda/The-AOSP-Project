@@ -235,38 +235,101 @@ export function DifficultyBadge({level = 'intermediate'}) {
 }
 
 const STACK_LAYERS = [
-  {id: 'app', label: 'App Layer'},
-  {id: 'framework', label: 'Framework (SystemService)'},
-  {id: 'hal', label: 'AIDL HAL + Binder'},
-  {id: 'native', label: 'Native Daemons (Bionic)'},
-  {id: 'kernel', label: 'Linux Kernel'},
+  {
+    id: 'app',
+    label: 'Apps & AAOS HMI',
+    lang: 'Kotlin / Java / XML',
+    processes: 'CabinSenseActivity, SystemUI, CarLauncher',
+    to: '/docs/track-b-hmi-systemui',
+  },
+  {
+    id: 'framework',
+    label: 'Framework & CarService',
+    lang: 'Java / Kotlin',
+    processes: 'system_server, com.android.car (CarService)',
+    to: '/docs/phase-7-framework-layer',
+  },
+  {
+    id: 'hal',
+    label: 'AIDL HAL & Binder IPC',
+    lang: 'C++17 / AIDL / libbinder_ndk',
+    processes: 'servicemanager, ICabinSense/default, VHAL',
+    to: '/docs/phase-6-hal-binder',
+  },
+  {
+    id: 'native',
+    label: 'Native Daemons & Runtime',
+    lang: 'C++17 / C / Rust (Bionic)',
+    processes: 'init, zygote, surfaceflinger, logd',
+    to: '/docs/phase-5-native-runtime',
+  },
+  {
+    id: 'kernel',
+    label: 'Linux Kernel (ACK / GKI)',
+    lang: 'C',
+    processes: 'binder.c, SELinux LSM, vendor .ko modules',
+    to: '/docs/phase-4-kernel-foundations',
+  },
+  {
+    id: 'hardware',
+    label: 'SoC, Vehicle Bus & ECUs',
+    lang: 'CAN / SOME/IP / MMIO / GPIO',
+    processes: 'Physical sensors, Cuttlefish VirtIO / FakeVehicleHardware',
+    to: '/docs/phase-11-real-device',
+  },
 ];
 
 /**
- * Renders a vertical "You Are Here" diagram of the 5-layer Android stack.
+ * Renders an interactive 6-layer "You Are Here" AOSP/AAOS stack diagram.
  * `highlight` accepts a single layer id string or an array of ids.
- * Valid ids: 'app', 'framework', 'hal', 'native', 'kernel'.
+ * Valid ids: 'app', 'framework', 'hal', 'native', 'kernel', 'hardware'.
  */
 export function ArchitectureDiagram({highlight = []}) {
   const highlights = Array.isArray(highlight) ? highlight : [highlight];
+  const initial = highlights[0] || null;
+  const [selectedId, setSelectedId] = useState(initial);
+  const selected = STACK_LAYERS.find((l) => l.id === selectedId) || null;
+
   return (
-    <div className={styles.archDiagram} role="figure" aria-label="Android architecture stack">
+    <div className={styles.archDiagram} role="figure" aria-label="Android and AAOS architecture stack">
       <p className={styles.archTitle}>
-        <strong>Android Stack — You are here</strong>
+        <strong>AOSP / AAOS Stack — You are here</strong>
+        <span className={styles.archHint}> (click any layer to inspect)</span>
       </p>
       {STACK_LAYERS.map((layer) => {
         const active = highlights.includes(layer.id);
+        const isSelected = selectedId === layer.id;
         return (
-          <div
+          <button
             key={layer.id}
-            className={clsx(styles.archLayer, active && styles.archLayerActive)}
+            type="button"
+            className={clsx(
+              styles.archLayer,
+              styles.archLayerBtn,
+              active && styles.archLayerActive,
+              isSelected && styles.archLayerSelected,
+            )}
+            onClick={() => setSelectedId((prev) => (prev === layer.id ? null : layer.id))}
             aria-current={active ? 'true' : undefined}
-          >
-            {active && <span className={styles.archArrow} aria-hidden="true">▶ </span>}
-            {layer.label}
-          </div>
+            aria-pressed={isSelected}>
+            <span>
+              {active && <span className={styles.archArrow} aria-hidden="true">▶ </span>}
+              {layer.label}
+            </span>
+            <span className={styles.archLang}>{layer.lang}</span>
+          </button>
         );
       })}
+      {selected ? (
+        <div className={styles.archDetail}>
+          <div>
+            <strong>Key processes / components:</strong> {selected.processes}
+          </div>
+          <Link to={selected.to} className={styles.archLink}>
+            Open lesson →
+          </Link>
+        </div>
+      ) : null}
     </div>
   );
 }

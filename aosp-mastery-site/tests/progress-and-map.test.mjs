@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {loadCompetencyMap} from '../data/load-competency-map.mjs';
+import {GLOSSARY, findGlossaryTerm} from '../data/glossary-terms.mjs';
 import {
   EMPTY_STATE,
   isPlainObject,
@@ -58,18 +59,22 @@ test('competency map schema loads cleanly with expected counts', () => {
   assert.equal(map.stats.idCount, 42);
 });
 
-test('glossary term count matches intro.md and README.md', () => {
-  const glossarySrc = fs.readFileSync(
-    path.join(siteRoot, 'src/components/Glossary/index.js'),
-    'utf8',
-  );
-  const termCount = (glossarySrc.match(/term\s*:/g) || []).length;
+test('shared glossary has 60 unique terms, lookup helper works, and docs match', () => {
+  const unique = new Set(GLOSSARY.map((g) => g.term));
+  assert.equal(GLOSSARY.length, 60);
+  assert.equal(unique.size, 60);
+
+  for (const id of ['vintf', 'vhal', 'carservice', 'carpropertymanager', 'rro', 'scalable-ui', 'raii', 'smart-pointer', 'mutex', 'condition-variable', 'deathrecipient', 'javavm', 'jnienv', 'aparcel', 'treble', 'distractionoptimized']) {
+    assert.ok(findGlossaryTerm(id), `Expected glossary entry for "${id}"`);
+  }
+  assert.equal(findGlossaryTerm('nonexistent-term-xyz'), null);
+
   const introSrc = fs.readFileSync(path.join(siteRoot, 'docs/intro.md'), 'utf8');
   const readmeSrc = fs.readFileSync(path.resolve(siteRoot, '..', 'README.md'), 'utf8');
 
-  assert.equal(termCount, 47);
-  assert.match(introSrc, /\b47 Android, kernel, and build system terms\b/);
-  assert.match(readmeSrc, /\b47 core terms\b/);
+  assert.match(introSrc, /\b60 Android, AAOS, Modern C\+\+, kernel, and build system terms\b/);
+  assert.match(readmeSrc, /\b60 core terms\b/);
+  assert.match(readmeSrc, /\b60 glossary terms\b/);
   assert.match(readmeSrc, /\b19 curriculum units\b/);
   assert.match(introSrc, /\b23 competencies\b/);
 });

@@ -244,6 +244,60 @@
   color: var(--ifm-color-primary);
 }
 
+.archHint {
+  font-weight: 400;
+  font-size: 0.8rem;
+  color: var(--ifm-color-emphasis-600);
+}
+
+.archLayerBtn {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  text-align: left;
+  appearance: none;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--ifm-color-emphasis-200);
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.archLayerBtn:hover {
+  background: var(--ifm-color-emphasis-100);
+}
+
+.archLayerSelected {
+  outline: 2px solid var(--ifm-color-primary);
+  outline-offset: -2px;
+}
+
+.archLang {
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: var(--ifm-color-emphasis-600);
+  white-space: nowrap;
+}
+
+.archDetail {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.65rem 1rem;
+  background: var(--ifm-color-emphasis-100);
+  border-top: 1px solid var(--ifm-color-emphasis-300);
+  font-size: 0.85rem;
+}
+
+.archLink {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 /* --- Troubleshooting --- */
 
 .troubleshooting {

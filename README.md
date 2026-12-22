@@ -107,7 +107,7 @@ labs/
 
 | Tier | What Is Covered | How It Is Verified |
 | :--- | :--- | :--- |
-| **Host-CI Verified** (`STATIC-CHECKED` / `HOST-TESTED`) | `aosp-mastery-site/` (19 units, 23 competencies, 47 glossary terms, strict links, Node unit tests), `labs/core/c02-cpp17-core`, `labs/core/c07-native-debugging`, `labs/tracks/track-a-framework-middleware/host-core`, `01-abi-probe`, `gki_abi_checker.py`, `labs/**/*.sh` (`bash -n` + `shellcheck`), XML/JSON/Soong `..`/SELinux contract checks | Automatically on every PR & push via GitHub Actions (`CMake + GTest + ASan/UBSan + TSan + Docusaurus build`) |
+| **Host-CI Verified** (`STATIC-CHECKED` / `HOST-TESTED`) | `aosp-mastery-site/` (19 units, 23 competencies, 60 glossary terms, strict links, Node unit tests), `labs/core/c02-cpp17-core`, `labs/core/c07-native-debugging`, `labs/tracks/track-a-framework-middleware/host-core`, `01-abi-probe`, `gki_abi_checker.py`, `labs/**/*.sh` (`bash -n` + `shellcheck`), XML/JSON/Soong `..`/SELinux contract checks | Automatically on every PR & push via GitHub Actions (`CMake + GTest + ASan/UBSan + TSan + Docusaurus build`) |
 | **AOSP Tree Integration Modules** (`DOCUMENTED` / `DEVICE-TESTED` pending) | Soong `Android.bp` (`c04`, `01-aidl-hal`, `02-jni-bridge`, `03-aaos-vhal`, `04-car-service`, `track-b`, `track-e`), Treble SELinux policy (`c06`), ACK `.ko` kernel modules (`track-c/03-kmod`, `04-driver`) | Requires an AOSP checkout (`m` + `cvd create`): use **`aosp_cf_x86_64_auto-aosp_current-userdebug`** for AAOS `CarService`/VHAL/HMI (`CabinSenseActivity`), or **`aosp_cf_x86_64_sdv_core-aosp_current-userdebug`** (Android 17 QPR2 / AAOS 26Q4; `sdv_core_cf` on base Android 17) for SDV Core bundles |
 
 ### Running Workspace Verification:
@@ -171,7 +171,7 @@ STRICT_LINKS=1 npm run build
 
 ## 🧩 Interactive Platform Features
 
-- **💡 Dual-Mode Glossary (Technical vs. Plain English):** In the [Glossary](https://kumar-gouda.github.io/The-AOSP-Project/docs/glossary), toggle between `[📖 Technical View]` and `[💡 Plain English & Analogies]` across 47 core terms, or switch into **3D flipping flashcard mode** with active recall self-assessment and keyboard shortcuts (`Space` to flip, `Arrow` keys to navigate).
+- **💡 Dual-Mode Glossary (Technical vs. Plain English):** In the [Glossary](https://kumar-gouda.github.io/The-AOSP-Project/docs/glossary), toggle between `[📖 Technical View]` and `[💡 Plain English & Analogies]` across 60 core terms, or switch into **3D flipping flashcard mode** with active recall self-assessment and keyboard shortcuts (`Space` to flip, `Arrow` keys to navigate).
 - **🖥️ In-Browser ADB Terminal Sandbox:** Visit the [Terminal Sandbox](https://kumar-gouda.github.io/The-AOSP-Project/terminal) to practice running simulated `adb` and `fastboot` commands against a mock Android 17 / ACK 6.18 GKI device (querying `getprop`, testing `service list`, inspecting `lshal`, toggling SELinux modes, and reading kernel module nodes).
 - **⚠️ Developer & Tester Struggle Zones (`<DevGotcha>`):** Every phase documents the exact traps, silent failures, build errors, and gotchas where developers and testers lose days—complete with symptoms, root causes, and verbatim fixes.
 - **🔬 Trial & Error Failure Labs (`<TrialErrorLab>`):** Guided hands-on failure drills where learners intentionally break code, observe system crashes (ASan aborts, SIGBUS, SELinux AVC denials, Binder buffer exhaustion, kernel panics), diagnose root causes, and apply fixes.
@@ -204,11 +204,14 @@ The-AOSP-Project/
 │   ├── docs/                           <-- 19 Learning Units (.mdx) + intro/changelog/glossary
 │   ├── data/
 │   │   ├── competency-map.yaml         <-- Single Source of Truth for Skills & Tiers
+│   │   ├── glossary-terms.mjs          <-- Shared 60-term Glossary + <Term> data
 │   │   └── load-competency-map.mjs     <-- Build-time YAML Schema Validator
 │   ├── tests/                          <-- Node built-in unit tests (node --test)
 │   ├── src/
 │   │   ├── components/
-│   │   │   ├── Glossary/               <-- Searchable Dictionary (47 terms) + Flashcards
+│   │   │   ├── Glossary/               <-- Searchable Dictionary (60 terms) + Flashcards
+│   │   │   ├── Term/                   <-- Inline <Term id="..."> glossary popovers
+│   │   │   ├── FlowStepper/            <-- Interactive multi-layer flow walkthrough
 │   │   │   ├── TerminalSandbox/        <-- Mock ADB / Fastboot Web Terminal
 │   │   │   ├── Unit/                   <-- Pedagogical UI components
 │   │   │   ├── Roadmap/                <-- Visual Learning Roadmap
