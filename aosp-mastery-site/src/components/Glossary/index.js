@@ -57,7 +57,11 @@ export default function Glossary() {
   const currentCard = deck[cardIndex] || null;
 
   const handleShuffle = useCallback(() => {
-    const shuffled = [...deck].sort(() => Math.random() - 0.5);
+    const shuffled = [...deck];
+    for (let i = shuffled.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
     setDeck(shuffled);
     setCardIndex(0);
     setIsFlipped(false);
@@ -83,7 +87,8 @@ export default function Glossary() {
     if (mode !== 'flashcard') return;
 
     const handleKeyDown = (e) => {
-      if (e.target.tagName === 'INPUT') return;
+      const tag = e.target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON') return;
       if (e.code === 'Space') {
         e.preventDefault();
         setIsFlipped((f) => !f);
@@ -100,7 +105,7 @@ export default function Glossary() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [mode, handleNextCard, handlePrevCard]);
 
-  const masteredCount = Object.values(mastered).filter((v) => v === 'known').length;
+  const masteredCount = deck.filter((g) => mastered[g.term] === 'known').length;
 
   return (
     <div className={styles.glossary}>
@@ -108,6 +113,7 @@ export default function Glossary() {
       <div className={styles.modeTabs}>
         <button
           type="button"
+          aria-pressed={mode === 'list'}
           className={clsx(
             styles.modeButton,
             mode === 'list' && styles.modeButtonActive,
@@ -117,6 +123,7 @@ export default function Glossary() {
         </button>
         <button
           type="button"
+          aria-pressed={mode === 'flashcard'}
           className={clsx(
             styles.modeButton,
             mode === 'flashcard' && styles.modeButtonActive,
@@ -129,6 +136,7 @@ export default function Glossary() {
         <div style={{marginLeft: 'auto', display: 'flex', gap: '0.35rem'}}>
           <button
             type="button"
+            aria-pressed={styleMode === 'technical'}
             className={clsx(
               'button button--sm',
               styleMode === 'technical' ? 'button--primary' : 'button--secondary',
@@ -139,6 +147,7 @@ export default function Glossary() {
           </button>
           <button
             type="button"
+            aria-pressed={styleMode === 'simple'}
             className={clsx(
               'button button--sm',
               styleMode === 'simple' ? 'button--primary' : 'button--secondary',
@@ -155,6 +164,7 @@ export default function Glossary() {
         <div className={styles.filters}>
           <button
             type="button"
+            aria-pressed={category === 'all'}
             className={clsx(
               'button button--sm',
               category === 'all' ? 'button--primary' : 'button--secondary',
@@ -168,6 +178,7 @@ export default function Glossary() {
               <button
                 key={cat}
                 type="button"
+                aria-pressed={category === cat}
                 className={clsx(
                   'button button--sm',
                   category === cat ? 'button--primary' : 'button--secondary',
@@ -258,8 +269,13 @@ export default function Glossary() {
               onClick={() => setIsFlipped((f) => !f)}
               role="button"
               tabIndex={0}
-              onKeyPress={(e) => {
-                if (e.key === 'Enter') setIsFlipped((f) => !f);
+              aria-pressed={isFlipped}
+              aria-label={`Flashcard for ${currentCard.term}. ${isFlipped ? 'Showing definition' : 'Activate to reveal definition'}.`}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setIsFlipped((f) => !f);
+                }
               }}>
               <div className={styles.cardInner}>
                 {/* Front of card */}

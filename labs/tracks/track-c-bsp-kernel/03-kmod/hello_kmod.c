@@ -8,7 +8,6 @@
 #include <linux/kernel.h>
 #include <linux/fs.h>
 #include <linux/miscdevice.h>
-#include <linux/uaccess.h>
 #include <linux/slab.h>
 #include <linux/spinlock.h>
 
@@ -28,6 +27,7 @@ struct kmod_session {
 static int kmod_open(struct inode *inode, struct file *file) {
     struct kmod_session *session;
     unsigned long flags;
+    int count_snapshot;
     int len;
 
     session = kmalloc(sizeof(*session), GFP_KERNEL);
@@ -35,10 +35,11 @@ static int kmod_open(struct inode *inode, struct file *file) {
         return -ENOMEM;
 
     spin_lock_irqsave(&kmod_lock, flags);
-    read_count++;
-    len = snprintf(session->message, sizeof(session->message),
-                   "AOSP kmod alive! Read count: %d\n", read_count);
+    count_snapshot = ++read_count;
     spin_unlock_irqrestore(&kmod_lock, flags);
+
+    len = snprintf(session->message, sizeof(session->message),
+                   "AOSP kmod alive! Read count: %d\n", count_snapshot);
 
     /* Guard against snprintf truncation returning >= sizeof(message). */
     session->len = (len > 0) ? min_t(size_t, (size_t)len, sizeof(session->message) - 1) : 0;
@@ -72,7 +73,7 @@ static struct miscdevice kmod_device = {
     .minor = MISC_DYNAMIC_MINOR,
     .name  = "hello_kmod",
     .fops  = &kmod_fops,
-    .mode  = 0666,
+    .mode  = 0444,
 };
 
 static int __init hello_kmod_init(void) {

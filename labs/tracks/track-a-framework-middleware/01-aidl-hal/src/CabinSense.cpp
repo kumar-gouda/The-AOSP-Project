@@ -152,9 +152,14 @@ CabinSense::~CabinSense() {
     }
 
     // Keep callback_to_unlink alive so raw_binder stays valid through unlinkToDeath().
-    // onDeathCookieUnlinked deletes cookie_to_unlink once unlinked.
+    // Note: if onBinderDied races and unlinks first, onDeathCookieUnlinked deletes cookie_to_unlink;
+    // holding m_mutex through unlinkToDeath is avoided to prevent re-entrant lock inversion.
     if (cookie_to_unlink != nullptr && m_death_recipient != nullptr) {
-        AIBinder_unlinkToDeath(raw_binder, m_death_recipient, cookie_to_unlink);
+        const binder_status_t unlink_status =
+            AIBinder_unlinkToDeath(raw_binder, m_death_recipient, cookie_to_unlink);
+        if (unlink_status != STATUS_OK) {
+            LOG(WARNING) << "CabinSense HAL: unlinkToDeath returned status=" << unlink_status;
+        }
     }
     return ::ndk::ScopedAStatus::ok();
 }

@@ -58,10 +58,12 @@ private:
 
 class CabinSenseHalTest : public ::testing::Test {
 protected:
-    void SetUp() override {
+    static void SetUpTestSuite() {
         ABinderProcess_setThreadPoolMaxThreadCount(2);
         ABinderProcess_startThreadPool();
+    }
 
+    void SetUp() override {
         const std::string instance = std::string(ICabinSense::descriptor) + "/default";
         ::ndk::SpAIBinder binder(AServiceManager_waitForService(instance.c_str()));
         ASSERT_NE(binder.get(), nullptr) << "HAL service not found: " << instance;

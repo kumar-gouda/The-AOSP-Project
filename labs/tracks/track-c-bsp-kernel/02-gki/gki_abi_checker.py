@@ -27,10 +27,18 @@ def parse_symvers_lines(lines: list[str]) -> dict[str, str]:
         if not stripped or stripped.startswith("#"):
             continue
         parts = stripped.split()
-        if len(parts) < 2:
-            raise ValueError(f"Malformed Module.symvers line: {stripped!r}")
-        crc, name = parts[0], parts[1]
-        symbols[name] = crc.lower()
+        if len(parts) < 4:
+            raise ValueError(f"Malformed Module.symvers line (expected >=4 columns): {stripped!r}")
+        crc, name = parts[0].lower(), parts[1]
+        if not crc.startswith("0x"):
+            raise ValueError(f"Invalid CRC token {parts[0]!r} in line: {stripped!r}")
+        try:
+            int(crc, 16)
+        except ValueError as exc:
+            raise ValueError(f"Non-hex CRC token {parts[0]!r} in line: {stripped!r}") from exc
+        if name in symbols:
+            raise ValueError(f"Duplicate symbol {name!r} in Module.symvers")
+        symbols[name] = crc
     return symbols
 
 
@@ -105,7 +113,19 @@ def run_self_test() -> int:
     ok_valid, _ = validate_non_empty_baseline(base, {"kmalloc"})
     assert ok_valid, "Non-empty matching baseline must pass validation"
 
-    print("gki_abi_checker self-test PASSED (9/9 assertions).")
+    for bad_input in (
+        ["0x12345678\tkmalloc"],
+        ["nothex\tkmalloc\tvmlinux\tEXPORT_SYMBOL"],
+        ["0x12345678\tkmalloc\tvmlinux\tEXPORT_SYMBOL", "0xdeadbeef\tkmalloc\tvmlinux\tEXPORT_SYMBOL"],
+    ):
+        try:
+            parse_symvers_lines(bad_input)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(f"Expected ValueError for bad symvers input: {bad_input!r}")
+
+    print("gki_abi_checker self-test PASSED (12/12 assertions).")
     return 0
 
 

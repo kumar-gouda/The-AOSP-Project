@@ -177,7 +177,7 @@ When a native daemon crashes, inspecting the raw tombstone reveals the exact poi
 <CodeAnnotator
   title="Anatomy of a Native Tombstone (/data/tombstones/tombstone_00)"
   code={`*** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
-Build fingerprint: 'Android/cf_x86_64_phone/vsoc_x86_64:14/UDC/123456:userdebug/test-keys'
+Build fingerprint: 'Android/cf_x86_64_phone/vsoc_x86_64:17/AOSP/123456:userdebug/test-keys'
 Revision: '0'
 ABI: 'x86_64'
 Timestamp: 2026-09-27 10:45:12.890+0000
@@ -432,11 +432,11 @@ $1 = 4`,
   quiz={{
     question: 'When a native crash tombstone reports "signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0", what does this definitively mean?',
     options: [
-      'The process hit its RLIMIT_NOFILE descriptor limit.',
+      'The process hit its RLIMIT_NOFILE open file descriptor limit.',
       'A null pointer (0x0) in unmapped memory was dereferenced.',
-      'SELinux denied read/write access on an anonymous mmap segment and terminated the offending thread with a synchronous fault.',
-      'The kernel memory killer reclaimed the process stack page under extreme pressure before the thread resumed execution.',
-],
+      'SELinux denied access to an anonymous mmap segment and aborted.',
+      'The kernel reclaimed the thread stack page before resuming it.',
+    ],
     answer: 1,
     explain:
       'SEGV_MAPERR occurs when an address is accessed that does not exist in any valid virtual memory mapping. Address 0x0 is deliberately kept unmapped by the kernel to guarantee that null pointer dereferences immediately trigger a hardware exception.',

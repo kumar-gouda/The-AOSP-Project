@@ -5,28 +5,22 @@
 
 set -euo pipefail
 
-HOOK_DIR="$(git rev-parse --git-dir)/hooks"
-HOOK_FILE="$HOOK_DIR/commit-msg"
-
-if [[ ! -d "$HOOK_DIR" ]]; then
-  echo "Error: Not a git repository."
+if ! HOOK_DIR="$(git rev-parse --git-path hooks 2>/dev/null)"; then
+  echo "Error: Not inside a git repository." >&2
   exit 1
 fi
+mkdir -p "$HOOK_DIR"
+HOOK_FILE="$HOOK_DIR/commit-msg"
 
-echo "Installing Gerrit commit-msg hook into $HOOK_FILE..."
-if curl -fsSL -o "$HOOK_FILE" "https://gerrit-review.googlesource.com/tools/hooks/commit-msg" 2>/dev/null; then
-  chmod +x "$HOOK_FILE"
-  echo "Done! Installed official Gerrit commit-msg hook."
-  exit 0
-fi
-
-echo "Warning: Could not fetch official Gerrit hook online. Installing local fallback hook."
+echo "Installing local Gerrit Change-Id commit-msg hook into $HOOK_FILE..."
+echo "(Note: for official upstream Gerrit hook, fetch manually over HTTPS and verify checksum before chmod +x.)"
 cat << 'EOF' > "$HOOK_FILE"
 #!/usr/bin/env bash
 # Fallback local commit-msg hook generating a unique Change-Id per commit message
 set -euo pipefail
 MSG_FILE="$1"
-if ! grep -q '^Change-Id:' "$MSG_FILE"; then
+# Ignore comment lines and scissors marker when checking for an existing Change-Id
+if ! grep -v '^#' "$MSG_FILE" | sed '/^# ------------------------ >8 ------------------------$/q' | grep -q '^Change-Id:'; then
   INPUT="$(cat "$MSG_FILE")|$(date +%s%N 2>/dev/null || date +%s)|$$"
   if command -v sha256sum >/dev/null 2>&1; then
     HASH="$(printf '%s' "$INPUT" | sha256sum | awk '{print substr($1,1,40)}')"

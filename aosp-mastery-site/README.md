@@ -63,14 +63,15 @@ static/.nojekyll            # REQUIRED for GitHub Pages (keeps _-prefixed assets
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs on every push to `main` and on pull requests:
+`.github/workflows/ci.yml` runs on every push to `master` and on pull requests:
 
 1. `npm ci`
-2. a **competency-map validation** step (fails fast on a malformed map)
-3. `npm run build` with `STRICT_LINKS=1`
+2. a **competency-map validation** step (fails fast on a malformed map or missing `docId`/artifact)
+3. `npm test` (Node unit tests for progress validation, competency map, and shared glossary)
+4. `npm run build` with `STRICT_LINKS=1`
 
 The `STRICT_LINKS=1` env var (read in `docusaurus.config.js`) switches
-`onBrokenLinks` from `warn` to `throw`. Locally, broken links are only warnings
+`onBrokenLinks` and `markdown.hooks.onBrokenMarkdownLinks` from `warn` to `throw`. Locally, broken links are only warnings
 for fast iteration; in CI they are **hard failures**, so a dangling link — such
 as a `NextMission` pointing at an unpublished phase — cannot ship.
 

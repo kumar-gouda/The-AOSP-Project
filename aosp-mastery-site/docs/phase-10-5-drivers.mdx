@@ -252,11 +252,10 @@ static int foo_probe(struct platform_device *pdev) {
     return 0;
 }
 
-static int foo_remove(struct platform_device *pdev) {
+static void foo_remove(struct platform_device *pdev) {
     struct foo_dev *dev = platform_get_drvdata(pdev);
     misc_deregister(&dev->misc);
     pr_info("foo_driver: removed\\n");
-    return 0;
 }
 
 static const struct of_device_id foo_of_match[] = {
@@ -291,15 +290,15 @@ MODULE_DESCRIPTION("Platform Character Driver with Device Tree Matching");`}
       comment: "return -ENOTTY: POSIX requires returning -ENOTTY when an unrecognized ioctl command is received.",
     },
     {
-      line: 52,
+      line: 54,
       comment: "devm_kzalloc: Device-managed memory allocation. Automatically freed if probe fails or on driver detach.",
     },
     {
-      line: 58,
+      line: 64,
       comment: "misc_register: Automatically creates /dev/foo_device with major number 10 and a dynamic minor number.",
     },
     {
-      line: 74,
+      line: 78,
       comment: "foo_of_match: Tells the kernel platform bus to match this driver with compatible = 'acme,foo-sensor'.",
     },
   ]}
@@ -445,11 +444,11 @@ crw-rw---- 1 root system 242, 0 Jan 15 10:30 /dev/foo_sensor`,
   quiz={{
     question: 'Why does the Linux kernel forbid directly dereferencing a `char __user *buf` pointer in kernel space?',
     options: [
-      'Kernel file_operations handlers forbid C pointer arithmetic.',
-      'Because modern ARM64 kernels tag and encrypt all userspace virtual addresses with hardware keys before entering syscall handlers.',
-      'Because driver memory allocated via devm_kzalloc() is permanently mapped read-only to prevent DMA corruption from peripherals.',
+      'Kernel file_operations handlers forbid standard C pointer arithmetic.',
+      'ARM64 hardware encrypts every userspace address before syscalls.',
+      'Buffers allocated via devm_kzalloc() are mapped read-only in EL1.',
       'User pointers may be unmapped or malicious, risking panics or SMAP faults.',
-],
+    ],
     answer: 3,
     explain:
       'A pointer provided by userspace cannot be trusted. If the address is invalid or points to kernel memory, a direct dereference will cause an unhandled page fault (Oops) or allow a privilege escalation attack. copy_to_user and copy_from_user validate access permissions and handle fault recovery safely.',

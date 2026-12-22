@@ -122,6 +122,21 @@ jobs:
       - name: Run labs verification suite
         run: bash labs/verify.sh --scope all
 
+      - name: Compile and smoke-run portable C/C++ lab binaries (c03, abi_probe, track-e)
+        run: |
+          set -euo pipefail
+          TMP="$(mktemp -d)"
+          trap 'rm -rf "$TMP" /dev/shm/aosp_mastery_shm /dev/shm/sem.aosp_sem_mutex' EXIT
+          gcc -Wall -Wextra -Werror -std=c11 -pthread labs/core/c03-ipc-and-binder/shm_producer.c -lrt -o "$TMP/shm_producer"
+          gcc -Wall -Wextra -Werror -std=c11 -pthread labs/core/c03-ipc-and-binder/shm_consumer.c -lrt -o "$TMP/shm_consumer"
+          "$TMP/shm_producer"
+          "$TMP/shm_consumer"
+          gcc -Wall -Wextra -Werror -std=gnu11 labs/tracks/track-c-bsp-kernel/01-abi-probe/abi_probe.c -o "$TMP/abi_probe"
+          "$TMP/abi_probe" > /dev/null
+          g++ -Wall -Wextra -Werror -std=c++17 -O2 -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=2 -fstack-protector-strong \
+            labs/tracks/track-e-build-hardening/01-hardening/src/sandbox_test.cpp -o "$TMP/sandbox_test"
+          "$TMP/sandbox_test"
+
   cpp-sanitizers:
     name: C++ GTest (${{ matrix.preset }})
     runs-on: ubuntu-latest

@@ -12,8 +12,8 @@ export default function RoadmapPage() {
       <main className="container margin-vert--lg">
         <Heading as="h1">Curriculum Roadmap</Heading>
         <p>
-          The single continuous Project Spine, mapped across 18 progressive phases.
-          Track your personal progress, earned XP, and milestone deliverables across each tier.
+          The Hub-and-Spoke curriculum mapped across 19 units (18 spine phases plus Track B AAOS HMI).
+          Track your personal progress, earned XP, and milestone deliverables across each tier and track.
         </p>
         <BrowserOnly fallback={<p>Loading roadmap…</p>}>
           {() => <Roadmap />}

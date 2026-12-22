@@ -50,18 +50,27 @@ public class CabinSenseActivity extends Activity {
         mStatusView = findViewById(R.id.alert_status_text);
         renderAlertLevel(0);
 
-        mCar = Car.createCar(this);
-        if (mCar == null) {
-            Log.e(TAG, "Car service unavailable");
-            return;
-        }
-        mPropertyManager = (CarPropertyManager) mCar.getCarManager(Car.PROPERTY_SERVICE);
-        if (mPropertyManager != null) {
-            mPropertyManager.registerCallback(
-                mCallback,
-                VENDOR_DRIVER_ALERT_LEVEL,
-                CarPropertyManager.SENSOR_RATE_ONCHANGE);
-        }
+        mCar = Car.createCar(
+            this,
+            null,
+            Car.CAR_WAIT_TIMEOUT_DO_NOT_WAIT,
+            (car, ready) -> {
+                if (!ready) {
+                    Log.w(TAG, "Car service disconnected");
+                    mPropertyManager = null;
+                    return;
+                }
+                mPropertyManager = (CarPropertyManager) car.getCarManager(Car.PROPERTY_SERVICE);
+                if (mPropertyManager != null) {
+                    final boolean ok = mPropertyManager.registerCallback(
+                        mCallback,
+                        VENDOR_DRIVER_ALERT_LEVEL,
+                        CarPropertyManager.SENSOR_RATE_ONCHANGE);
+                    if (!ok) {
+                        Log.e(TAG, "Failed to subscribe to VENDOR_DRIVER_ALERT_LEVEL");
+                    }
+                }
+            });
     }
 
     private void renderAlertLevel(int level) {

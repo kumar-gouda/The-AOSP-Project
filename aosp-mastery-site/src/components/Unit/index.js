@@ -669,18 +669,20 @@ export function DebugToolkit({title = 'Debugging Arsenal & How-Tos', tools = []}
         <span className={styles.debugIcon}>🛠️</span>
         <strong className={styles.debugTitle}>{title}</strong>
       </div>
-      <div className={styles.debugTabs}>
+      <div className={styles.debugTabs} role="tablist" aria-label={title}>
         {tools.map((tool, idx) => (
           <button
             key={idx}
             type="button"
+            role="tab"
+            aria-selected={activeTab === idx}
             className={clsx(styles.debugTab, activeTab === idx && styles.debugTabActive)}
             onClick={() => setActiveTab(idx)}>
             {tool.name}
           </button>
         ))}
       </div>
-      <div className={styles.debugContent}>
+      <div className={styles.debugContent} role="tabpanel">
         {tools[activeTab] && (() => {
           const tool = tools[activeTab];
           const purpose = tool.purpose || tool.desc || tool.whatItDoes;
@@ -727,13 +729,26 @@ export function VocabularyHelper({word, simple, analogy}) {
   return (
     <span
       className={styles.vocabWrapper}
+      role="button"
+      tabIndex={0}
+      aria-expanded={showTooltip}
       onMouseEnter={() => setShowTooltip(true)}
       onMouseLeave={() => setShowTooltip(false)}
-      onClick={() => setShowTooltip((s) => !s)}>
+      onFocus={() => setShowTooltip(true)}
+      onBlur={() => setShowTooltip(false)}
+      onClick={() => setShowTooltip((s) => !s)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          setShowTooltip((s) => !s);
+        } else if (e.key === 'Escape') {
+          setShowTooltip(false);
+        }
+      }}>
       <span className={styles.vocabWord}>{word}</span>
-      <span className={styles.vocabBadge}>?</span>
+      <span className={styles.vocabBadge} aria-hidden="true">?</span>
       {showTooltip && (
-        <span className={styles.vocabTooltip}>
+        <span className={styles.vocabTooltip} role="tooltip">
           <span className={styles.vocabSimple}><strong>Simple Meaning:</strong> {simple}</span>
           {analogy && (
             <span className={styles.vocabAnalogy}><strong>Real-World Analogy:</strong> {analogy}</span>

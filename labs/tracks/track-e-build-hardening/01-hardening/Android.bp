@@ -8,6 +8,8 @@ cc_binary {
     cflags: [
         "-Wall",
         "-Werror",
+        "-O2",
+        "-U_FORTIFY_SOURCE",
         "-D_FORTIFY_SOURCE=2",
         "-fstack-protector-strong",
         // Clang exposes no __has_feature(cfi) preprocessor macro; keep in sync with sanitize.cfi.
@@ -17,8 +19,4 @@ cc_binary {
         cfi: true,
         safestack: false, // Incompatible with CFI simultaneously on some arches
     },
-    shared_libs: [
-        "libbase",
-        "liblog",
-    ],
 }

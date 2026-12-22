@@ -303,16 +303,16 @@ Now declare the `aidl_interface` module in `hardware/interfaces/foo/aidl/Android
       comment: "stability: vintf enforces strict interface freezing and hashing. Required for cross-partition Treble contracts.",
     },
     {
-      line: 14,
+      line: 15,
       comment: "ndk: enabled generates libandroid.hardware.foo-V1-ndk.so using the stable C ABI (libbinder_ndk).",
     },
     {
-      line: 17,
+      line: 18,
       comment: "rust: enabled generates Rust crate bindings for modern memory-safe HAL implementations.",
     },
     {
-      line: 21,
-      comment: "versions_with_info: Freezes API version 1. Hash files are stored in the .api/ directory.",
+      line: 22,
+      comment: "versions_with_info: Freezes API version 1. Hash and API dump files are stored under aidl_api/android.hardware.foo/1/.",
     },
   ]}
 />
@@ -586,7 +586,7 @@ All tests passed!`}
     {
       name: 'service list & cmd (Binder Lookup)',
       desc: 'Verify if your HAL registered with servicemanager and query available RPC methods.',
-      command: '# Check if your HAL is registered:\nadb shell service list | grep -i "android.hardware.foo"\n\n# Or check vendor servicemanager specifically:\nadb shell lshal | grep -i "foo"',
+      command: '# Check if your AIDL HAL is registered with main servicemanager:\nadb shell service list | grep -i "android.hardware.foo"\n\n# Or check vendor-only Binder services (vndbinder):\nadb shell vndservice list | grep -i "foo"',
       output: `142	android.hardware.foo.IFoo/default: [android.hardware.foo.IFoo]
 [INFO] Service registered with pid 18402 (u:r:hal_foo_default:s0)`,
       tip: 'If service list does not show your HAL, check logcat for "servicemanager: Could not find ... in sepolicy" or verify that your init.rc actually started the daemon.',
@@ -619,9 +619,9 @@ All tests passed!`}
   traps={[
     {
       name: 'The @VintfStability Unfrozen API Hash Mismatch',
-      symptom: 'Build fails with: "error: interface ... has been modified without freezing the API or updating .api/ directory".',
-      cause: 'AIDL HAL interfaces are strictly versioned. When you modify an existing interface or add a method, Soong checks the interface syntax against the cryptographic SHA hash in hardware/interfaces/.../.api/.',
-      fix: 'Run "m <interface_module_name>-update-api" to update the current hash, or "m <interface_module_name>-freeze-api" when creating a new production release.',
+      symptom: 'Build fails with: "error: interface ... has been modified without freezing the API or updating aidl_api/ directory".',
+      cause: 'AIDL HAL interfaces are strictly versioned. When you modify an existing interface or add a method, Soong checks the interface syntax against the cryptographic hash in aidl_api/<module>/<version>/.',
+      fix: 'Run "m <interface_module_name>-update-api" to update the current dump, or "m <interface_module_name>-freeze-api" when creating a new frozen version.',
     },
     {
       name: 'The VINTF Manifest Mismatch Trap',
@@ -647,10 +647,10 @@ All tests passed!`}
     question: 'Why does AOSP require AIDL HALs to use @VintfStability instead of standard framework AIDL?',
     options: [
       'Framework AIDL omits the NDK C++ backend needed by HALs.',
-      'Because @VintfStability automatically exempts vendor HAL processes from SELinux domain transitions and VINTF matrix boot checks.',
-      'It enforces frozen API versions and hashes across the Treble boundary.',
-      'Because non-VINTF AIDL interfaces serialize all parameters into JSON parcels that cannot cross the /dev/vndbinder boundary.',
-],
+      'It exempts vendor HALs from SELinux checks and VINTF rules.',
+      'It enforces frozen API versions and hashes across Treble.',
+      'Non-VINTF AIDL encodes every parcel payload as JSON text.',
+    ],
     answer: 2,
     explain:
       '@VintfStability guarantees API stability across the Treble boundary. The AIDL compiler generates checksum hashes of the interface syntax and records them in versioned API dumps. If a developer alters the method signatures without bumping the version number, the build fails.',
@@ -664,7 +664,7 @@ All tests passed!`}
 <BreakIt
   items={[
     'Symptom: AServiceManager_waitForService() hangs indefinitely or returns nullptr. Cause: The service registered under a different instance name (e.g., "foo" instead of "android.hardware.foo.IFoo/default"), or the init service failed to launch due to missing SELinux policy. Fix: Inspect logcat -b main | grep servicemanager and dmesg | grep avc.',
-    'Symptom: Soong build error: "Interface android.hardware.foo is marked @VintfStability but versions_with_info has no frozen versions". Cause: You added @VintfStability but did not freeze the interface hash. Fix: Run m <interface_name>-freeze-api to generate the hash file in the .api/ directory.',
+    'Symptom: Soong build error: "Interface android.hardware.foo is marked @VintfStability but versions_with_info has no frozen versions". Cause: You added @VintfStability but did not freeze the interface hash. Fix: Run m <interface_name>-freeze-api to generate the API dump and .hash file under aidl_api/<interface_name>/1/.',
     'Symptom: VTS test fails with checkCompatibility: VINTF manifest mismatch. Cause: The instance name or interface version in /vendor/etc/vintf/manifest.xml does not match what the test requested. Fix: Ensure the <fqname> in manifest.xml matches IFoo/default.',
   ]}
 />
@@ -690,11 +690,11 @@ m android.hardware.foo-V1-ndk`}
 error: interface android.hardware.foo.IFoo has been modified without freezing the API.
 Please run:
 $ m android.hardware.foo-update-api`}
-  diagnosis="Android's build system calculates a SHA-256 hash of the AIDL interface syntax and compares it against the stored hash in the .api/ directory. This ensures that no engineer can accidentally alter an interface signature without consciously updating the API contract, preventing vendor binary incompatibility."
+  diagnosis="Android's build system calculates a hash of the AIDL interface syntax and compares it against the stored hash under aidl_api/<module>/<version>/. This ensures no engineer accidentally alters an interface signature without updating the API contract."
   fix={`Run the command instructed by the compiler:
 m android.hardware.foo-update-api
 
-This updates the hashes in .api/1/ and .api/current/ to match your new method.`}
+This updates the ToT API dump under aidl_api/android.hardware.foo/current/ (run -freeze-api when cutting a new frozen version).`}
 />
 
 ---

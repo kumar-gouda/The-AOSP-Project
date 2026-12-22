@@ -41,7 +41,7 @@ const PRESET_COMMANDS = [
   'adb shell getenforce',
   'adb shell getprop ro.build.version.release',
   'adb shell service list',
-  'adb shell lshal',
+  'adb shell dumpsys android.hardware.cabinsense.ICabinSense/default',
   'adb shell cat /dev/hello_kmod',
   'adb shell logcat -d -b events',
   'adb shell ps -A',
@@ -60,14 +60,17 @@ export default function TerminalSandbox() {
 
   const bottomRef = useRef(null);
   const inputRef = useRef(null);
+  const hasInteractedRef = useRef(false);
 
   useEffect(() => {
+    if (!hasInteractedRef.current) return;
     bottomRef.current?.scrollIntoView({behavior: 'smooth'});
   }, [history]);
 
   const executeCommand = (cmdText) => {
     const trimmed = cmdText.trim();
     if (!trimmed) return;
+    hasInteractedRef.current = true;
 
     // Add to command history
     setCmdHistory((prev) => [...prev, trimmed]);
@@ -94,24 +97,26 @@ export default function TerminalSandbox() {
         '  adb shell getenforce            - Check SELinux status (Enforcing / Permissive)',
         '  adb shell setenforce <0|1>      - Switch SELinux enforcing state',
         '  adb shell getprop [key]         - Query system properties',
-        '  adb shell setprop <key> <val>   - Set system property',
-        '  adb shell service list          - List registered Binder services',
-        '  adb shell lshal                 - List Treble/AIDL HAL interfaces',
+        '  adb shell setprop <key> <val>   - Set writable system property (ro.* denied)',
+        '  adb shell service list          - List registered Binder & AIDL services',
+        '  adb shell lshal                 - Show legacy HIDL services (empty on AIDL-only target)',
         '  adb shell ps -A                 - Display running userspace processes',
         '  adb shell cat /dev/hello_kmod   - Read from Phase 10 kernel module device node',
         '  adb shell cat /proc/version     - Display Linux GKI kernel version info',
-        '  adb shell logcat -d             - Dump system log buffer',
+        '  adb shell logcat -d [-b events] - Dump system/events log buffer',
         '  adb shell dumpsys <service>     - Inspect CabinSense HAL / VHAL / service state',
         '  adb shell dmesg                 - Print simulated kernel ring buffer',
         '  adb shell ls [path]             - List key Android directories',
         '  Pipes supported                 - e.g. ... | grep [-i] <text> | head -n <N> | wc -l',
         '  fastboot devices                - List devices in bootloader mode',
-        '  fastboot getvar all             - Inspect bootloader / partition variables',
+        '  fastboot getvar all             - Inspect illustrative bootloader / partition variables',
         '  clear                           - Clear the terminal screen',
       ];
     } else if (mainCmd === 'adb') {
       const sub = args[0];
-      if (sub === 'devices') {
+      if (!sub) {
+        outputLines = ['Usage: adb <devices|root|shell>. Type "help" for syntax.'];
+      } else if (sub === 'devices') {
         outputLines = [
           'List of devices attached',
           'cuttlefish-cvd-01      device product:vsoc_x86_64 model:Cuttlefish_phone device:vsoc_x86_64 transport_id:1',
@@ -149,46 +154,51 @@ export default function TerminalSandbox() {
         } else if (shellCmd === 'getprop') {
           const key = shellArgs[0];
           if (key) {
-            outputLines = [properties[key] || ''];
+            outputLines = [
+              Object.prototype.hasOwnProperty.call(properties, key) ? properties[key] : '',
+            ];
           } else {
             outputLines = Object.entries(properties).map(([k, v]) => `[${k}]: [${v}]`);
           }
         } else if (shellCmd === 'setprop') {
           const key = shellArgs[0];
           const val = shellArgs.slice(1).join(' ');
-          if (key && val) {
+          if (!key || !val) {
+            outputLines = ['Usage: adb shell setprop <key> <value>'];
+          } else if (key.startsWith('ro.')) {
+            outputLines = [`Failed to set property '${key}' to '${val}': Read-only property.`];
+          } else if (!isRoot && selinuxEnforcing && (key.startsWith('sys.') || key.startsWith('vendor.'))) {
+            outputLines = [`Failed to set property '${key}' to '${val}': Permission denied (SELinux Enforcing; run "adb root" first).`];
+          } else {
             setProperties((prev) => ({...prev, [key]: val}));
             outputLines = [`Property [${key}] set to [${val}]`];
-          } else {
-            outputLines = ['Usage: adb shell setprop <key> <value>'];
           }
         } else if (shellCmd === 'service') {
           const action = shellArgs[0];
           if (action === 'list') {
             outputLines = [
-              'Found 9 services:',
-              '0\tandroid.hardware.cabinsense.ICabinSense/default: [android.hardware.cabinsense.ICabinSense]',
-              '1\tcabinsense_manager: [android.os.ICabinSenseManager]',
-              '2\tactivity: [android.app.IActivityManager]',
-              '3\tpackage: [android.content.pm.IPackageManager]',
-              '4\tsurfaceflinger: [android.ui.ISurfaceComposer]',
-              '5\tsensorservice: [android.gui.SensorServer]',
-              '6\tpower: [android.os.IPowerManager]',
-              '7\tinput: [android.hardware.input.IInputManager]',
-              '8\twindow: [android.view.IWindowManager]',
+              'Found 10 services:',
+              '0\tandroid.hardware.automotive.vehicle.IVehicle/default: [android.hardware.automotive.vehicle.IVehicle]',
+              '1\tandroid.hardware.cabinsense.ICabinSense/default: [android.hardware.cabinsense.ICabinSense]',
+              '2\tcabinsense: [android.os.ICabinSenseManager]',
+              '3\tactivity: [android.app.IActivityManager]',
+              '4\tpackage: [android.content.pm.IPackageManager]',
+              '5\tsurfaceflinger: [android.ui.ISurfaceComposer]',
+              '6\tsensorservice: [android.gui.SensorServer]',
+              '7\tpower: [android.os.IPowerManager]',
+              '8\tinput: [android.hardware.input.IInputManager]',
+              '9\twindow: [android.view.IWindowManager]',
             ];
           } else {
             outputLines = ['Usage: adb shell service list'];
           }
         } else if (shellCmd === 'lshal') {
           outputLines = [
-            'All declared HAL interfaces on cuttlefish-cvd-01 (VINTF matrix matched):',
-            'Interface                                   Transport   Arch    Server PID',
-            'android.hardware.cabinsense.ICabinSense/default aidl    64      842 (/vendor/bin/hw/android.hardware.cabinsense-service)',
-            'android.hardware.graphics.allocator-V2/default aidl     64      520 (/vendor/bin/hw/android.hardware.graphics.allocator-service)',
-            'android.hardware.graphics.composer-V2/default  aidl     64      528 (/vendor/bin/hw/android.hardware.graphics.composer-service)',
-            'android.hardware.health-V2/default          aidl        64      412 (/vendor/bin/hw/android.hardware.health-service)',
-            'android.hardware.vibrator-V2/default        aidl        64      610 (/vendor/bin/hw/android.hardware.vibrator-service)',
+            'Note: lshal inspects legacy HIDL (hwservicemanager) interfaces only.',
+            'Modern AIDL HALs (ICabinSense/default, IVehicle/default) are listed by:',
+            '  adb shell service list',
+            '  adb shell dumpsys android.hardware.cabinsense.ICabinSense/default',
+            '(0 legacy HIDL HALs declared on this Android 17 AIDL-only target.)',
           ];
         } else if (shellCmd === 'ps') {
           outputLines = [
@@ -199,15 +209,18 @@ export default function TerminalSandbox() {
             'system        1002     1   12400   2100 hr_timer_nanosleep  0 S my_daemon',
             'root          1205     1 3918204 112340 poll_schedule       0 S zygote64',
             'system        1520  1205 4812392 284512 epoll_wait          0 S system_server',
+            'system        1980  1205 3120440 162100 epoll_wait          0 S com.android.car',
           ];
         } else if (shellCmd === 'cat') {
           const targetPath = shellArgs[0];
-          if (targetPath === '/dev/hello_kmod') {
+          if (!targetPath) {
+            outputLines = ['Usage: adb shell cat <path>'];
+          } else if (targetPath === '/dev/hello_kmod') {
             if (selinuxEnforcing && !isRoot) {
               outputLines = [
                 'cat: /dev/hello_kmod: Permission denied',
                 '[SELinux Enforcing: avc: denied { read open } for comm="cat" name="hello_kmod" dev="tmpfs" scontext=u:r:shell:s0 tcontext=u:object_r:device:s0 tclass=chr_file permissive=0]',
-                '(Tip: run "adb root" or "adb root && adb shell setenforce 0", or add a real .te policy for the device node.)',
+                '(Tip: run "adb root", then optionally "adb shell setenforce 0", or add a real .te policy for the device node.)',
               ];
             } else {
               const nextCount = kmodReadCount + 1;
@@ -230,7 +243,12 @@ export default function TerminalSandbox() {
           }
         } else if (shellCmd === 'dumpsys') {
           const svc = shellArgs.join(' ');
-          if (!svc || svc.includes('cabinsense.ICabinSense')) {
+          if (!svc) {
+            outputLines = [
+              'Usage: adb shell dumpsys <service>',
+              'Try: android.hardware.cabinsense.ICabinSense/default, android.hardware.automotive.vehicle.IVehicle/default, or cabinsense',
+            ];
+          } else if (svc.includes('cabinsense.ICabinSense')) {
             outputLines = [
               'CabinSense AIDL HAL',
               '  monitoring_enabled: true',
@@ -242,9 +260,9 @@ export default function TerminalSandbox() {
               'VehicleHal (FakeVehicleHardware)',
               '  0x21400101 (VENDOR_DRIVER_ALERT_LEVEL): int32Values=[2], areaId=0',
             ];
-          } else if (svc.includes('cabinsense_manager')) {
+          } else if (svc === 'cabinsense' || svc.includes('cabinsense_service')) {
             outputLines = [
-              'CabinSenseService (com.android.car / carservice_app)',
+              'CabinSenseService (com.android.car / carservice_app, PID 1980)',
               '  hal_connected: true',
               '  vhal_subscribed: 0x21400101',
             ];
@@ -263,7 +281,7 @@ export default function TerminalSandbox() {
           if (targetDir === '/') {
             outputLines = ['apex  data  dev  odm  proc  product  sys  system  system_ext  vendor'];
           } else if (targetDir === '/vendor/bin/hw') {
-            outputLines = ['android.hardware.cabinsense-service  android.hardware.automotive.vehicle@V2-default-service'];
+            outputLines = ['android.hardware.automotive.vehicle-default-service  android.hardware.cabinsense-service'];
           } else if (targetDir === '/vendor/etc/automotive/vhalconfig') {
             outputLines = ['CabinSenseProperties.json  DefaultProperties.json'];
           } else if (targetDir === '/dev') {
@@ -272,15 +290,26 @@ export default function TerminalSandbox() {
             outputLines = [`ls: ${targetDir}: Not indexed in mock sandbox`];
           }
         } else if (shellCmd === 'logcat') {
-          outputLines = [
+          const bIdx = shellArgs.indexOf('-b');
+          const buffer = bIdx >= 0 ? shellArgs[bIdx + 1] : null;
+          const systemLines = [
             '--------- beginning of system',
-            '09-27 05:42:01.102  1520  1520 I CarService: Starting CabinSenseService...',
-            '09-27 05:42:01.105  1520  1520 I CabinSenseService: Subscribed to VENDOR_DRIVER_ALERT_LEVEL (0x21400101)',
+            '09-27 05:42:01.102  1980  1980 I CarService: Starting CabinSenseService...',
+            '09-27 05:42:01.105  1980  1980 I CabinSenseService: Subscribed to VENDOR_DRIVER_ALERT_LEVEL (0x21400101)',
             '09-27 05:42:01.120   842   842 I CabinSense: CabinSense AIDL HAL started: android.hardware.cabinsense.ICabinSense/default',
             '09-27 05:42:01.135  1002  1002 I my_daemon: my_daemon started (PID=1002)',
+          ];
+          const eventLines = [
             '--------- beginning of events',
             '09-27 05:42:02.001  1520  1530 I boot_progress_enable_screen: 2410',
           ];
+          if (buffer === 'events') {
+            outputLines = eventLines;
+          } else if (buffer === 'system') {
+            outputLines = systemLines;
+          } else {
+            outputLines = [...systemLines, ...eventLines];
+          }
         } else {
           outputLines = [`${shellCmd}: command not found in simulated AOSP userspace`];
         }
@@ -289,18 +318,21 @@ export default function TerminalSandbox() {
       }
     } else if (mainCmd === 'fastboot') {
       const sub = args[0];
-      if (sub === 'devices') {
+      if (!sub) {
+        outputLines = ['Usage: fastboot <devices|getvar all>. Type "help" for syntax.'];
+      } else if (sub === 'devices') {
         outputLines = [
-          '28041FDH3004TK        fastboot',
+          'mock-device-0001        fastboot',
         ];
       } else if (sub === 'getvar') {
         const varName = args[1];
-        if (varName === 'all') {
+        if (!varName) {
+          outputLines = ['Usage: fastboot getvar <all|variable>'];
+        } else if (varName === 'all') {
           outputLines = [
             '(bootloader) version: 0.5',
-            '(bootloader) version-bootloader: slider-1.2-10823912',
-            '(bootloader) version-baseband: g5300g-230302-230508-B-101',
-            '(bootloader) product: panther',
+            '(bootloader) version-bootloader: mock-bootloader-1.0',
+            '(bootloader) product: vsoc_x86_64',
             '(bootloader) secure: yes',
             '(bootloader) unlocked: yes',
             '(bootloader) is-userspace: no',
@@ -312,7 +344,7 @@ export default function TerminalSandbox() {
             'all: Done',
           ];
         } else {
-          outputLines = [`(bootloader) ${varName}: val`, 'Finished. Total time: 0.002s'];
+          outputLines = [`(bootloader) ${varName}: (mock value)`, 'Finished. Total time: 0.002s'];
         }
       } else {
         outputLines = [`Unknown fastboot command: ${sub}`];
@@ -408,6 +440,9 @@ export default function TerminalSandbox() {
       {/* Terminal Output Area */}
       <div
         className={styles.terminalBody}
+        role="log"
+        aria-live="polite"
+        aria-label="Mock ADB terminal output"
         onClick={() => inputRef.current?.focus()}>
         {history.map((entry, idx) => {
           if (entry.type === 'banner') {
@@ -450,7 +485,7 @@ export default function TerminalSandbox() {
           onChange={(e) => setInputVal(e.target.value)}
           onKeyDown={handleKeyDown}
           className={styles.terminalInput}
-          autoFocus
+          aria-label="ADB or Fastboot command input"
           spellCheck={false}
           autoComplete="off"
           placeholder="Type an adb / fastboot command..."

@@ -6,7 +6,10 @@ namespace {
 
 // Read-only input passed by const reference: zero copy, cannot mutate caller data.
 std::int32_t maxReading(const std::vector<std::int32_t>& readings) noexcept {
-    std::int32_t best = 0;
+    if (readings.empty()) {
+        return 0;
+    }
+    std::int32_t best = readings[0];
     for (std::int32_t r : readings) {
         if (r > best) {
             best = r;
