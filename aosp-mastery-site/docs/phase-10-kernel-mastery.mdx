@@ -437,7 +437,7 @@ hello_kmod.c:89 [hello_kmod]driver_init =p "Driver probe succeeded at hardware a
       'It safely handles pagination, buffers, and seeks for multi-page /proc reads.',
       'printk and sysfs_emit cannot service userspace reads.',
       'GKI 6.18 requires Rust iterators for /proc files.',
-      'Because kernel builds disable snprintf and scnprintf under CONFIG_HARDENED_USERCOPY to eliminate stack buffer overflows.',
+      'CONFIG_HARDENED_USERCOPY disables snprintf and scnprintf.',
 ],
     answer: 0,
     explain:

@@ -180,6 +180,7 @@ MODULES=(
   "core/c07-native-debugging/src/dangling_callback_target.cpp"
   "core/c07-native-debugging/src/dangling_callback_fixed.cpp"
   "tracks/track-a-framework-middleware/README.md"
+  "tracks/track-a-framework-middleware/ADR-001-cabinsense.md"
   "tracks/track-a-framework-middleware/host-core/README.md"
   "tracks/track-a-framework-middleware/host-core/CMakeLists.txt"
   "tracks/track-a-framework-middleware/host-core/CMakePresets.json"
@@ -208,6 +209,7 @@ MODULES=(
   "tracks/track-a-framework-middleware/04-car-service/Android.bp"
   "tracks/track-a-framework-middleware/04-car-service/aidl/android/os/ICabinSenseManager.aidl"
   "tracks/track-a-framework-middleware/04-car-service/java/com/android/server/cabinsense/CabinSenseService.java"
+  "tracks/track-a-framework-middleware/04-car-service/host-tests/CabinSenseServiceHostTest.java"
   "tracks/track-b-hmi-systemui/README.md"
   "tracks/track-b-hmi-systemui/01-hmi-app/Android.bp"
   "tracks/track-b-hmi-systemui/01-hmi-app/AndroidManifest.xml"
@@ -224,6 +226,7 @@ MODULES=(
   "tracks/track-c-bsp-kernel/01-abi-probe/abi_probe.c"
   "tracks/track-c-bsp-kernel/02-gki/verify_gki.sh"
   "tracks/track-c-bsp-kernel/02-gki/gki_abi_checker.py"
+  "tracks/track-c-bsp-kernel/03-kmod/Kbuild"
   "tracks/track-c-bsp-kernel/03-kmod/Makefile"
   "tracks/track-c-bsp-kernel/03-kmod/hello_kmod.c"
   "tracks/track-c-bsp-kernel/04-driver/Makefile"
@@ -233,10 +236,12 @@ MODULES=(
   "tracks/track-c-bsp-kernel/06-board-bringup/BoardConfig.mk"
   "tracks/track-d-multimedia-audio/README.md"
   "tracks/track-e-build-hardening/01-hardening/Android.bp"
+  "tracks/track-e-build-hardening/01-hardening/src/sandbox_test.cpp"
   "tracks/track-e-build-hardening/02-patch-series/commit-template.txt"
   "tracks/track-e-build-hardening/02-patch-series/setup-git-hooks.sh"
   "electives/rust-in-aosp/Android.bp"
   "electives/rust-in-aosp/Cargo.toml"
+  "electives/rust-in-aosp/src/main.rs"
   "electives/sdv-core-multi-vm/README.md"
 )
 
@@ -344,11 +349,41 @@ if [[ $DRY_RUN -eq 0 ]]; then
   if [[ "$SCOPE" == "all" ]]; then
     log_info "Step 4: Running Android.bp, XML, JSON, SELinux, and HAL contract checks..."
 
-    # Reject '..' in Android.bp local_include_dirs (forbidden by Soong)
-    if grep -rnE 'local_include_dirs|export_include_dirs' "$SCRIPT_DIR" --include='Android.bp' -A 5 | grep -q '\.\.'; then
-      log_fail "Soong Android.bp" "Found forbidden '..' path in include_dirs"
+    # Reject '..' path segments in Android.bp local_include_dirs/export_include_dirs (full block parsing)
+    PY_CHECK=""
+    for candidate in python3 python; do
+      if command -v "$candidate" >/dev/null 2>&1 && "$candidate" --version >/dev/null 2>&1; then
+        PY_CHECK="$candidate"
+        break
+      fi
+    done
+    if [[ -n "$PY_CHECK" ]]; then
+      if "$PY_CHECK" -B -c "
+import pathlib, re, sys
+root = pathlib.Path(sys.argv[1])
+bad = []
+for bp in sorted(root.rglob('Android.bp')):
+    if 'build' in bp.parts:
+        continue
+    text = bp.read_text(encoding='utf-8')
+    # Strip /* ... */ and // ... comments while keeping line numbers readable
+    text = re.sub(r'/\*.*?\*/', '', text, flags=re.S)
+    text = re.sub(r'//[^\n]*', '', text)
+    for m in re.finditer(r'\b(local_include_dirs|export_include_dirs)\s*:\s*\[([^\]]*)\]', text, flags=re.S):
+        prop, body = m.group(1), m.group(2)
+        for entry in re.findall(r'\"([^\"]*)\"', body):
+            if entry == '..' or '..' in pathlib.PurePosixPath(entry).parts:
+                bad.append(f'{bp}: {prop} contains forbidden parent path \"{entry}\"')
+if bad:
+    print('\n'.join(bad), file=sys.stderr)
+    sys.exit(1)
+" "$SCRIPT_DIR"; then
+        log_pass "Soong Android.bp: no forbidden '..' include paths (full block parse)"
+      else
+        log_fail "Soong Android.bp" "Found forbidden '..' path in include_dirs"
+      fi
     else
-      log_pass "Soong Android.bp: no forbidden '..' include paths"
+      log_skip "No working Python interpreter found. Skipping Android.bp block parse check."
     fi
 
     # Parse all XML and JSON lab assets with Python (excluding build/ dirs)

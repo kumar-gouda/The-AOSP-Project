@@ -101,8 +101,43 @@ jobs:
           STRICT_LINKS: '1'
         run: npm run build
 
+      - name: Assert built HTML has no leaked JSX tags, all technical SVGs, and Mermaid bundle
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, sys
+          build_dir = pathlib.Path('build')
+          html_files = sorted((build_dir / 'docs').rglob('*.html'))
+          if not html_files:
+              print('ERROR: no HTML files found under build/docs', file=sys.stderr)
+              sys.exit(1)
+          errors = []
+          leaked_tag_re = re.compile(
+              r'<(FlowStepper|Term|DeepDive|ArchitectureDiagram|DidYouKnow|NextMission|CodeAnnotator|BreakIt|TrialErrorLab)\b'
+          )
+          for f in html_files:
+              txt = f.read_text(encoding='utf-8')
+              m = leaked_tag_re.search(txt)
+              if m:
+                  errors.append(f'{f}: leaked raw JSX tag <{m.group(1)}...>')
+          expected_svgs = sorted(p.name for p in pathlib.Path('static/img').glob('*.svg'))
+          if len(expected_svgs) < 7:
+              errors.append(f'Expected at least 7 SVGs in static/img, found {len(expected_svgs)}')
+          for name in expected_svgs:
+              if not (build_dir / 'img' / name).is_file():
+                  errors.append(f'Missing built SVG: build/img/{name}')
+          js_dir = build_dir / 'assets' / 'js'
+          if not any('mermaid' in p.name.lower() for p in js_dir.glob('*.js')):
+              # Fallback: check if any chunk embeds Mermaid runtime identifier
+              if not any('mermaid' in p.read_text(encoding='utf-8', errors='ignore').lower() for p in js_dir.glob('*.js')):
+                  errors.append('No Mermaid runtime chunk found in build/assets/js')
+          if errors:
+              print('\n'.join(errors), file=sys.stderr)
+              sys.exit(1)
+          print(f'Built-output checks OK: {len(html_files)} HTML docs, {len(expected_svgs)} SVGs, Mermaid present')
+          PY
+
   workspace:
-    name: Verify labs/ (structure, bash, shellcheck, Python, C ABI)
+    name: Verify labs/ (structure, bash, shellcheck, Python, C/C++, Rust, Java)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -136,6 +171,19 @@ jobs:
           g++ -Wall -Wextra -Werror -std=c++17 -O2 -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=2 -fstack-protector-strong \
             labs/tracks/track-e-build-hardening/01-hardening/src/sandbox_test.cpp -o "$TMP/sandbox_test"
           "$TMP/sandbox_test"
+
+      - name: Run Rust elective unit tests (rust-in-aosp)
+        run: cargo test --locked --manifest-path labs/electives/rust-in-aosp/Cargo.toml
+
+      - name: Compile and run CabinSenseService host JVM concurrency tests
+        run: |
+          set -euo pipefail
+          TMP="$(mktemp -d)"
+          trap 'rm -rf "$TMP"' EXIT
+          find labs/tracks/track-a-framework-middleware/04-car-service/host-tests -name '*.java' > "$TMP/sources.txt"
+          echo labs/tracks/track-a-framework-middleware/04-car-service/java/com/android/server/cabinsense/CabinSenseService.java >> "$TMP/sources.txt"
+          javac -Xlint:all -d "$TMP/classes" @"$TMP/sources.txt"
+          java -cp "$TMP/classes" com.android.server.cabinsense.CabinSenseServiceHostTest
 
   cpp-sanitizers:
     name: C++ GTest (${{ matrix.preset }})

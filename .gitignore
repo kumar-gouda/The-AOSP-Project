@@ -15,7 +15,7 @@ __pycache__/
 *.py[cod]
 *$py.class
 
-# Native build artifacts
+# Native, Rust, and Java build artifacts
 *.out
 *.o
 *.ko
@@ -26,7 +26,9 @@ __pycache__/
 *.order
 *.symvers
 *.d
+*.class
 build/
+target/
 CMakeFiles/
 CMakeCache.txt
 cmake_install.cmake
