@@ -19,7 +19,10 @@ __pycache__/
 *.out
 *.o
 *.ko
-*.mod*
+*.mod
+*.mod.c
+*.mod.o
+*.mod.cmd
 *.order
 *.symvers
 *.d
