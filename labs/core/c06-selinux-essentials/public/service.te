@@ -1,0 +1,9 @@
+# SELinux Public Service Type — CabinSense CarService-Layer Interface
+# Place under device/<oem>/<target>/sepolicy/public/ (or SYSTEM_EXT_PUBLIC_SEPOLICY_DIRS).
+#
+# IMPORTANT: Do NOT attach `system_server_service` here — CabinSenseService runs in
+# CarService (`carservice_app`), NOT `system_server`.
+# For least-privilege access, declare only `service_manager_type` and grant explicit
+# `find` rules to intended client domains in private/*.te (compare with upstream
+# `packages/services/Car` where `carservice_service` uses `app_api_service`).
+type cabinsense_service, service_manager_type;

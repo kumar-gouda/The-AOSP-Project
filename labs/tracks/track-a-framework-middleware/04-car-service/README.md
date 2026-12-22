@@ -10,6 +10,6 @@ Bridges the `@VintfStability` AIDL HAL (`android.hardware.cabinsense.ICabinSense
 
 ## Build & Integration Notes (AOSP Tree)
 - `Android.bp` defines `java_library { name: "cabinsense-service" }` linking `android.car` and `android.hardware.cabinsense-V1-java` (generated once `m android.hardware.cabinsense-freeze-api` is run).
-- Pair with [`../../../core/c06-selinux-essentials/private/carservice_app.te`](../../../core/c06-selinux-essentials/private/carservice_app.te) (`hal_client_domain(carservice_app, hal_cabinsense)`).
+- Pair with [`../../../core/c06-selinux-essentials/private/carservice_app.te`](../../../core/c06-selinux-essentials/private/carservice_app.te) (`hal_client_domain(carservice_app, hal_cabinsense)`). If registering `ICabinSenseManager` directly with `servicemanager` as `"cabinsense"` (rather than exposing it through `ICarImpl` / `carservice_service`), also include `public/service.te` (`cabinsense_service`, **not** `system_server_service`), `private/service_contexts`, and `add_service(carservice_app, cabinsense_service)`.
 - Call `service.start()` after construction and `service.release()` on shutdown.
 - Uses **direct Java AIDL stubs** for HAL IPC — never JNI.

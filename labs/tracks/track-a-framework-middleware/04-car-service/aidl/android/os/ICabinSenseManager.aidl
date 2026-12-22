@@ -1,7 +1,8 @@
 package android.os;
 
 /**
- * System-server AIDL interface exposing CabinSense alerts to privileged apps.
+ * CarService-layer (carservice_app) AIDL interface exposing CabinSense controls
+ * to privileged automotive clients.
  * {@hide}
  */
 interface ICabinSenseManager {

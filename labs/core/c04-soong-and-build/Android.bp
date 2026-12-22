@@ -2,9 +2,8 @@ package {
     default_applicable_licenses: ["Android-Apache-2.0"],
 }
 
-cc_binary {
-    name: "instrumentation_sample",
-    srcs: ["src/main.cpp"],
+cc_defaults {
+    name: "c04_common_defaults",
     cflags: [
         "-Wall",
         "-Werror",
@@ -23,4 +22,30 @@ cc_binary {
         "libbase",
         "liblog",
     ],
+}
+
+cc_library_shared {
+    name: "libtelemetry_math",
+    defaults: ["c04_common_defaults"],
+    vendor_available: true,
+    // Restrict linkage to targets in this Soong package so internal helpers
+    // do not accidentally become public cross-tree API.
+    visibility: ["//visibility:private"],
+    srcs: ["src/telemetry_math.cpp"],
+    export_include_dirs: ["include"],
+}
+
+cc_binary {
+    name: "instrumentation_sample",
+    defaults: ["c04_common_defaults"],
+    srcs: ["src/main.cpp"],
+    shared_libs: ["libtelemetry_math"],
+}
+
+cc_binary {
+    name: "instrumentation_sample_vendor",
+    defaults: ["c04_common_defaults"],
+    vendor: true,
+    srcs: ["src/main.cpp"],
+    shared_libs: ["libtelemetry_math"],
 }

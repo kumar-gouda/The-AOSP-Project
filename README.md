@@ -89,19 +89,26 @@ labs/
 │   ├── c01-env-and-cuttlefish/              <-- Environment verification gate
 │   ├── c02-cpp17-core/                      <-- C++17 RingBuffer (RAII, Move Semantics, GTest)
 │   ├── c03-ipc-and-binder/                  <-- POSIX Shared Memory Producer & Consumer
-│   ├── c04-soong-and-build/                 <-- Soong Android.bp with ASan/UBSan sanitizers
+│   ├── c04-soong-and-build/                 <-- Soong cc_defaults, shared lib, visibility, vendor variant, sanitizers
 │   ├── c05-init-native-daemon/              <-- Android init .rc + native C++ Binder daemon
-│   ├── c06-selinux-essentials/              <-- SELinux policy rules (.te) & file_contexts labels
+│   ├── c06-selinux-essentials/              <-- Treble SELinux split (public/, private/, vendor_hal/) & service_contexts
 │   └── c07-native-debugging/                <-- Reproducible Use-After-Free diagnostics sandbox
 ├── tracks/                                  <-- Specializations (pick one after Core)
-│   ├── track-a-framework-middleware/        <-- CabinSense: AIDL HAL + JNI lib + VHAL + CarService
+│   ├── track-a-framework-middleware/        <-- CabinSense: AIDL HAL + standalone JNI lab + VHAL + CarService
 │   ├── track-b-hmi-systemui/                <-- AAOS HMI + RRO + Scalable UI
 │   ├── track-c-bsp-kernel/                  <-- ABI probe, GKI/KMI, kmod, driver, image analysis, board bring-up
-│   ├── track-d-multimedia-audio/            <-- Planned: AudioFlinger, CarAudioService, Mock EVS
+│   ├── track-d-multimedia-audio/            <-- Planned / Roadmap: AudioFlinger, CarAudioService, Mock EVS
 │   └── track-e-build-hardening/             <-- Compile hardening & Gerrit Change-Id hooks
 ├── electives/                               <-- Optional modules (Rust in AOSP, SDV Core notes)
 └── verify.sh                                <-- Automated verification suite
 ```
+
+### Verification Scope (CI-Verified vs. AOSP Tree Modules)
+
+| Tier | What Is Covered | How It Is Verified |
+| :--- | :--- | :--- |
+| **Host-CI Verified** (`STATIC-CHECKED` / `HOST-TESTED`) | `aosp-mastery-site/` (19 units, 23 competencies, 47 glossary terms, strict links, Node unit tests), `labs/core/c02-cpp17-core`, `labs/core/c07-native-debugging`, `labs/tracks/track-a-framework-middleware/host-core`, `01-abi-probe`, `gki_abi_checker.py`, `labs/**/*.sh` (`bash -n` + `shellcheck`), XML/JSON/Soong `..`/SELinux contract checks | Automatically on every PR & push via GitHub Actions (`CMake + GTest + ASan/UBSan + TSan + Docusaurus build`) |
+| **AOSP Tree Integration Modules** (`DOCUMENTED` / `DEVICE-TESTED` pending) | Soong `Android.bp` (`c04`, `01-aidl-hal`, `02-jni-bridge`, `03-aaos-vhal`, `04-car-service`, `track-b`, `track-e`), Treble SELinux policy (`c06`), ACK `.ko` kernel modules (`track-c/03-kmod`, `04-driver`) | Requires an AOSP checkout (`m` + `cvd create`): use **`aosp_cf_x86_64_auto-aosp_current-userdebug`** for AAOS `CarService`/VHAL/HMI (`CabinSenseActivity`), or **`aosp_cf_x86_64_sdv_core-aosp_current-userdebug`** (Android 17 QPR2 / AAOS 26Q4; `sdv_core_cf` on base Android 17) for SDV Core bundles |
 
 ### Running Workspace Verification:
 ```bash
