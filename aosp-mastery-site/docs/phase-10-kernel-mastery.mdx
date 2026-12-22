@@ -434,10 +434,10 @@ hello_kmod.c:89 [hello_kmod]driver_init =p "Driver probe succeeded at hardware a
   quiz={{
     question: 'Why does the Linux kernel require the seq_file interface for /proc entries instead of simple sprintf or printk?',
     options: [
-      'Because seq_file automatically handles memory pagination, buffer allocation, and seeking across large multi-page datasets without overflowing kernel memory.',
-      'Because printk cannot write to files.',
-      'Because seq_file is written in Rust.',
-      'Because sprintf is disabled in kernel space.',
+      'It safely handles pagination, buffers, and seeks for multi-page /proc reads.',
+      'printk and sysfs_emit cannot service userspace reads.',
+      'GKI 6.18 requires Rust iterators for /proc files.',
+      'Because kernel builds disable snprintf and scnprintf under CONFIG_HARDENED_USERCOPY to eliminate stack buffer overflows.',
 ],
     answer: 0,
     explain:

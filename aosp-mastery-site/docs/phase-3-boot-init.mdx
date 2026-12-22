@@ -370,10 +370,10 @@ adb shell getprop persist.vendor.demo.active`}
   quiz={{
     question: 'Why does first-stage init execute from a ramdisk before the /system partition is mounted?',
     options: [
-      'The physical partitions are dynamic, encrypted, and require dm-verity verification and early kernel modules loaded before mounting.',
-      'The Linux kernel cannot read ext4 or erofs filesystems directly.',
-      'It allows the bootloader to run Python scripts.',
-      'First-stage init is only used when the phone is connected to USB.',
+      'Dynamic partitions need dm-verity and early modules loaded first.',
+      'The kernel lacks built-in ext4 and erofs drivers at boot.',
+      'Bootloaders use a ramdisk to run Python init scripts.',
+      'First-stage init only runs during fastboot or recovery.',
 ],
     answer: 0,
     explain:
@@ -385,10 +385,10 @@ adb shell getprop persist.vendor.demo.active`}
   quiz={{
     question: 'What happens if a service declared in init.rc exits without the oneshot option?',
     options: [
-      'The phone reboots into recovery mode.',
-      'init considers the exit an unexpected failure and respawns the service in a loop.',
-      'init permanently disables all other background services.',
-      'The process becomes a zombie that cannot be killed.',
+      'init immediately reboots the device into recovery mode.',
+      'init treats the exit as a failure and restarts the service.',
+      'init marks the enclosing service class as broken and halts every remaining daemon waiting for sys.boot_completed.',
+      'The kernel retains the dead process entry permanently as an unkillable zombie until the next full hardware reboot.',
 ],
     answer: 1,
     explain:

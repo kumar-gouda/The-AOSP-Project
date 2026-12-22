@@ -56,6 +56,7 @@ export default function TerminalSandbox() {
   const [isRoot, setIsRoot] = useState(false);
   const [selinuxEnforcing, setSelinuxEnforcing] = useState(true);
   const [properties, setProperties] = useState(DEFAULT_PROPERTIES);
+  const [kmodReadCount, setKmodReadCount] = useState(0);
 
   const bottomRef = useRef(null);
   const inputRef = useRef(null);
@@ -166,7 +167,7 @@ export default function TerminalSandbox() {
           if (action === 'list') {
             outputLines = [
               'Found 9 services:',
-              '0\tandroid.hardware.cabinsense: [android.hardware.cabinsense.ICabinSense]',
+              '0\tandroid.hardware.cabinsense.ICabinSense/default: [android.hardware.cabinsense.ICabinSense]',
               '1\tcabinsense_manager: [android.os.ICabinSenseManager]',
               '2\tactivity: [android.app.IActivityManager]',
               '3\tpackage: [android.content.pm.IPackageManager]',
@@ -183,7 +184,7 @@ export default function TerminalSandbox() {
           outputLines = [
             'All declared HAL interfaces on cuttlefish-cvd-01 (VINTF matrix matched):',
             'Interface                                   Transport   Arch    Server PID',
-            'android.hardware.cabinsense/default         aidl        64      842 (/vendor/bin/hw/android.hardware.cabinsense-service)',
+            'android.hardware.cabinsense.ICabinSense/default aidl    64      842 (/vendor/bin/hw/android.hardware.cabinsense-service)',
             'android.hardware.graphics.allocator-V2/default aidl     64      520 (/vendor/bin/hw/android.hardware.graphics.allocator-service)',
             'android.hardware.graphics.composer-V2/default  aidl     64      528 (/vendor/bin/hw/android.hardware.graphics.composer-service)',
             'android.hardware.health-V2/default          aidl        64      412 (/vendor/bin/hw/android.hardware.health-service)',
@@ -202,10 +203,20 @@ export default function TerminalSandbox() {
         } else if (shellCmd === 'cat') {
           const targetPath = shellArgs[0];
           if (targetPath === '/dev/hello_kmod') {
-            outputLines = [
-              'AOSP kmod alive! Read count: 1',
-              '[Kernel Misc Device: minor dynamic node /dev/hello_kmod functioning]',
-            ];
+            if (selinuxEnforcing && !isRoot) {
+              outputLines = [
+                'cat: /dev/hello_kmod: Permission denied',
+                '[SELinux Enforcing: avc: denied { read open } for comm="cat" name="hello_kmod" dev="tmpfs" scontext=u:r:shell:s0 tcontext=u:object_r:device:s0 tclass=chr_file permissive=0]',
+                '(Tip: run "adb root" or "adb root && adb shell setenforce 0", or add a real .te policy for the device node.)',
+              ];
+            } else {
+              const nextCount = kmodReadCount + 1;
+              setKmodReadCount(nextCount);
+              outputLines = [
+                `AOSP kmod alive! Read count: ${nextCount}`,
+                '[Kernel Misc Device: minor dynamic node /dev/hello_kmod functioning]',
+              ];
+            }
           } else if (targetPath === '/proc/version') {
             outputLines = [
               'Linux version 6.18.0-android17-gki (toolchain Clang) #1 SMP PREEMPT UTC 2026',
@@ -233,7 +244,7 @@ export default function TerminalSandbox() {
             ];
           } else if (svc.includes('cabinsense_manager')) {
             outputLines = [
-              'CabinSenseService (system_server)',
+              'CabinSenseService (com.android.car / carservice_app)',
               '  hal_connected: true',
               '  vhal_subscribed: 0x21400101',
             ];
@@ -263,7 +274,7 @@ export default function TerminalSandbox() {
         } else if (shellCmd === 'logcat') {
           outputLines = [
             '--------- beginning of system',
-            '09-27 05:42:01.102  1520  1520 I SystemServer: Starting CabinSenseService...',
+            '09-27 05:42:01.102  1520  1520 I CarService: Starting CabinSenseService...',
             '09-27 05:42:01.105  1520  1520 I CabinSenseService: Subscribed to VENDOR_DRIVER_ALERT_LEVEL (0x21400101)',
             '09-27 05:42:01.120   842   842 I CabinSense: CabinSense AIDL HAL started: android.hardware.cabinsense.ICabinSense/default',
             '09-27 05:42:01.135  1002  1002 I my_daemon: my_daemon started (PID=1002)',

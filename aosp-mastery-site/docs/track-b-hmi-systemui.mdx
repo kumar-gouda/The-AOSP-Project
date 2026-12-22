@@ -1,0 +1,227 @@
+---
+id: track-b-hmi-systemui
+title: Track B — AAOS HMI, RRO & Scalable UI
+sidebar_position: 19
+---
+
+import {
+  Hook,
+  Outcome,
+  Prereqs,
+  Checkpoint,
+  Reward,
+  NextMission,
+  Troubleshooting,
+  FurtherReading,
+  KeywordSpotlight,
+  CodeAnnotator,
+  DidYouKnow,
+} from '@site/src/components/Unit';
+import {PhaseHeader} from '@site/src/components/PhaseHeader';
+import {CompleteButton} from '@site/src/components/Progress';
+import {TestRunner} from '@site/src/components/TestRunner';
+
+# Track B — AAOS HMI, RRO & Scalable UI
+
+<PhaseHeader tier="Engineer" time={4} difficulty="intermediate" />
+
+<Hook>
+Build the driver-facing cockpit experience on top of the CabinSense platform stack — distraction-safe, themeable without rebuilding the APK, and ready for AAOS 16+ Scalable UI.
+</Hook>
+
+<Outcome>
+Wire an AAOS privileged HMI app (`CabinSenseActivity`) to `CarPropertyManager` (`VENDOR_DRIVER_ALERT_LEVEL = 0x21400101`), mark it `distractionOptimized`, override its brand theme via a Runtime Resource Overlay (`CabinSenseHmiRRO`), and map alert levels to declarative **Scalable UI** panels, variants, events, and transitions.
+</Outcome>
+
+<Prereqs
+  interactive
+  items={[
+    'Core C++ Gates 1–2 completed (and basic Android Activity/XML familiarity).',
+    'Track A CabinSense VHAL property (0x21400101) understood from labs/tracks/track-a-framework-middleware.',
+    'Graphical AAOS Cuttlefish target available: aosp_cf_x86_64_auto-aosp_current-userdebug (via cvd create).',
+  ]}
+/>
+
+![CabinSense End-to-End AAOS Architecture](/img/cabinsense-architecture.svg)
+
+---
+
+## 1. Core AAOS HMI Concepts
+
+<KeywordSpotlight
+  keywords={[
+    {
+      term: 'distractionOptimized',
+      fullName: 'AAOS Driving-State Activity Metadata',
+      pronunciation: 'distraction optimized',
+      plainEnglish: 'A manifest meta-data flag declaring that an Activity follows driver-distraction UX guidelines and may remain visible while the vehicle is moving.',
+      aospContext: 'Without <meta-data android:name="distractionOptimized" android:value="true" />, CarUxRestrictions blocks the activity as soon as the car shifts out of Park.',
+    },
+    {
+      term: 'CarPropertyManager',
+      fullName: 'AAOS Vehicle Property Client API',
+      pronunciation: 'car property manager',
+      plainEnglish: 'The Java API apps use to read, write, and subscribe to vehicle signals exposed by the Vehicle HAL (VHAL).',
+      aospContext: 'CabinSenseActivity subscribes to VENDOR_DRIVER_ALERT_LEVEL (0x21400101) with SENSOR_RATE_ONCHANGE to update the driver alert UI in real time.',
+    },
+    {
+      term: 'RRO',
+      fullName: 'Runtime Resource Overlay',
+      pronunciation: 'R-R-O',
+      plainEnglish: 'A separate resource-only APK that swaps colors, strings, or layouts of a target app at runtime without modifying or rebuilding its source.',
+      aospContext: 'OEMs ship multiple brands from one system image by toggling overlays like com.example.cabinsense.hmi.rro.oem via cmd overlay enable/disable.',
+    },
+    {
+      term: 'Scalable UI',
+      fullName: 'Declarative AAOS Windowing Framework',
+      pronunciation: 'scalable U-I',
+      plainEnglish: 'XML-driven panel, variant, event, and transition definitions replacing hardcoded CarSystemUI Java layout logic.',
+      aospContext: 'Strongly recommended for new AAOS programs and mandatory for CTS starting with AAOS 16+.',
+    },
+  ]}
+/>
+
+<DidYouKnow title="Why CarService Lives Outside system_server">
+  In Android Automotive OS, <code>CarService</code> (<code>com.android.car</code>, SELinux domain <code>carservice_app</code>) runs in its own APK process rather than inside <code>system_server</code>. That lets vehicle services consume <code>android.car</code> APIs cleanly, isolate automotive crashes from core Android boot services, and enforce explicit Treble HAL permissions like <code>hal_client_domain(carservice_app, hal_cabinsense)</code>.
+</DidYouKnow>
+
+---
+
+## 2. The Distraction-Safe HMI Manifest (`01-hmi-app`)
+
+Every driving-visible AAOS activity must declare `distractionOptimized` and link `android.car`:
+
+<CodeAnnotator
+  title="labs/tracks/track-b-hmi-systemui/01-hmi-app/AndroidManifest.xml"
+  code={`<uses-permission android:name="android.car.permission.CAR_VENDOR_EXTENSION" />
+
+<application android:label="@string/app_name">
+    <uses-library android:name="android.car" android:required="true" />
+
+    <activity
+        android:name=".CabinSenseActivity"
+        android:exported="true">
+        <meta-data
+            android:name="distractionOptimized"
+            android:value="true" />
+        <intent-filter>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent-filter>
+    </activity>
+</application>`}
+  annotations={[
+    {
+      line: 1,
+      comment: "Required signature|privileged permission for vendor VHAL properties like 0x21400101.",
+    },
+    {
+      line: 4,
+      comment: "Declares runtime dependency on the android.car shared library.",
+    },
+    {
+      line: 9,
+      comment: "Allows AAOS to keep this alert activity visible while the vehicle is in motion.",
+    },
+  ]}
+/>
+
+---
+
+## 3. OEM Branding via Runtime Resource Overlay (`02-rro-theme`)
+
+Instead of forking `CabinSenseHmiApp` per vehicle brand, `CabinSenseHmiRRO` (`product_specific: true`) overrides `colors.xml` and `strings.xml` for `targetPackage="com.example.cabinsense.hmi"`:
+
+<TestRunner
+  title="Inject a VHAL Alert and Toggle OEM RRO Theme Live"
+  cmd={`# 1. Inject a WARN alert (level 2) through CarService -> VHAL -> HMI
+adb shell cmd car_service inject-vhal-event 0x21400101 2
+
+# 2. Enable OEM RRO overlay without rebuilding the HMI APK
+adb shell cmd overlay enable com.example.cabinsense.hmi.rro.oem
+
+# 3. Revert back to the base theme
+adb shell cmd overlay disable com.example.cabinsense.hmi.rro.oem`}
+  expect={`Overlay com.example.cabinsense.hmi.rro.oem enabled/disabled; alert text updates to WARN (2).`}
+/>
+
+---
+
+## 4. Mapping CabinSense to Scalable UI (`03-scalable-ui`)
+
+| Building Block | Role | `CabinSense` Mapping |
+| :--- | :--- | :--- |
+| **Panel** | Container hosting an app or system surface | `cabinsense_alert_panel` |
+| **Variant** | Named geometry/visibility state | `alert_hidden` (0), `alert_banner` (1–2), `alert_modal` (3) |
+| **Event** | System or custom trigger | Transition on `VENDOR_DRIVER_ALERT_LEVEL` (`0x21400101`) |
+| **Transition** | `(event, current variant) -> next variant` | Level 3 switches to `alert_modal` via XML |
+
+---
+
+## Checkpoint
+
+<Checkpoint
+  quiz={{
+    question: 'What happens on AAOS if CabinSenseActivity omits distractionOptimized=true while the vehicle is driving?',
+    options: [
+      'The activity silently loses access to all CarPropertyManager listeners.',
+      'AAOS blocks the activity behind the distraction-blocking overlay.',
+      'PackageManager uninstalls the app on the next cold boot.',
+      'The RRO overlay automatically switches the theme to dark mode.',
+    ],
+    answer: 1,
+    explain:
+      'CarUxRestrictions blocks non-distraction-optimized activities whenever the vehicle is in motion to protect driver safety.',
+  }}
+/>
+
+---
+
+## Troubleshooting
+
+<Troubleshooting
+  items={[
+    {
+      symptom: 'CabinSenseActivity shows SecurityException for CAR_VENDOR_EXTENSION',
+      cause: 'App is missing platform signature or privileged placement/allowlist.',
+      fix: 'Verify privileged: true and certificate: "platform" in 01-hmi-app/Android.bp.',
+    },
+    {
+      symptom: 'cmd overlay enable prints package not found or no effect',
+      cause: 'RRO targetPackage mismatch or overlay APK not built into /product/overlay.',
+      fix: 'Confirm targetPackage="com.example.cabinsense.hmi" matches the HMI manifest and product_specific: true is set.',
+    },
+    {
+      symptom: 'HAL alert updates do not appear on the HMI screen',
+      cause: 'CabinSenseService failed to register with ICabinSense/default or push updates to VHAL.',
+      fix: 'Check adb shell dumpsys cabinsense_manager and confirm VENDOR_DRIVER_ALERT_LEVEL (0x21400101) updates via IVehicle dumpsys.',
+    },
+  ]}
+/>
+
+---
+
+## Further Reading
+
+<FurtherReading
+  links={[
+    {
+      title: 'AAOS Driver Distraction Guidelines',
+      url: 'https://source.android.com/docs/automotive/driver_distraction/guidelines',
+      desc: 'Rules and manifest metadata for distractionOptimized activities.',
+    },
+    {
+      title: 'Runtime Resource Overlays (RRO)',
+      url: 'https://source.android.com/docs/core/runtime/rros',
+      desc: 'How Android resolves static and dynamic resource overlays.',
+    },
+  ]}
+/>
+
+<Reward xp={400} badge="AAOS HMI Builder" />
+
+<CompleteButton unitId="track-b-hmi-systemui" xp={400} label="Mark Track B complete (+400 XP)" />
+
+<NextMission to="/docs/phase-15-capstone">
+Phase 15 — Capstone. Prove the full CabinSense vertical slice end to end on Cuttlefish.
+</NextMission>

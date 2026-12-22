@@ -95,8 +95,30 @@ def run_self_test() -> int:
     m, c, a = compare_symvers(base, added_sym)
     assert m == [] and c == [] and a == ["new_symbol"], f"Added symbol check failed: {(m, c, a)}"
 
-    print("gki_abi_checker self-test PASSED (5/5 assertions).")
+    empty_res = compare_symvers({}, {"kmalloc": "0x12345678"})
+    assert empty_res == ([], [], ["kmalloc"])
+
+    ok_empty, _ = validate_non_empty_baseline({}, None)
+    assert not ok_empty, "Empty baseline must fail validation"
+    ok_zero_overlap, _ = validate_non_empty_baseline(base, {"nonexistent_sym"})
+    assert not ok_zero_overlap, "Zero-overlap KMI list must fail validation"
+    ok_valid, _ = validate_non_empty_baseline(base, {"kmalloc"})
+    assert ok_valid, "Non-empty matching baseline must pass validation"
+
+    print("gki_abi_checker self-test PASSED (9/9 assertions).")
     return 0
+
+
+def validate_non_empty_baseline(
+    base_syms: dict[str, str],
+    kmi_filter: set[str] | None,
+) -> tuple[bool, str]:
+    """Return (ok, error_message) ensuring the checker actually validates >= 1 symbol."""
+    if not base_syms:
+        return False, "Baseline Module.symvers is empty (0 symbols loaded)."
+    if kmi_filter is not None and not (base_syms.keys() & kmi_filter):
+        return False, "KMI symbol list has zero overlap with baseline Module.symvers."
+    return True, ""
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -104,6 +126,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("baseline", nargs="?", help="Baseline Module.symvers path")
     parser.add_argument("candidate", nargs="?", help="Candidate Module.symvers path")
     parser.add_argument("--kmi-list", help="Optional KMI symbol list file to scope checks")
+    parser.add_argument("--allow-empty", action="store_true", help="Allow empty baseline or zero matched symbols")
     parser.add_argument("--self-test", action="store_true", help="Run built-in CRC comparison unit tests")
     args = parser.parse_args(argv)
 
@@ -124,6 +147,12 @@ def main(argv: list[str] | None = None) -> int:
     except (OSError, ValueError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 2
+
+    if not args.allow_empty:
+        ok, err_msg = validate_non_empty_baseline(base_syms, kmi_filter)
+        if not ok:
+            print(f"Error: {err_msg}", file=sys.stderr)
+            return 2
 
     missing, mismatches, added = compare_symvers(base_syms, cand_syms, kmi_filter)
     print(f"Checked {len(base_syms) if kmi_filter is None else len(base_syms.keys() & kmi_filter)} symbol(s); "

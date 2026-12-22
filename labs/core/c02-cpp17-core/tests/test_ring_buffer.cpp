@@ -172,3 +172,27 @@ TEST(RingBufferTest, MultiThreadedProducerConsumer) {
         EXPECT_EQ(consumed[i], i);
     }
 }
+
+TEST(RingBufferTest, PushOverwritePreservesBufferedItemsWhenStopped) {
+    RingBuffer<int> zero_buf(0U);
+    EXPECT_FALSE(zero_buf.push_overwrite(1));
+    EXPECT_TRUE(zero_buf.empty());
+
+    RingBuffer<int> buf(3U);
+    EXPECT_TRUE(buf.push_overwrite(1));
+    EXPECT_TRUE(buf.push_overwrite(2));
+    EXPECT_TRUE(buf.push_overwrite(3));
+    EXPECT_TRUE(buf.push_overwrite(4)); // Evicts 1
+    EXPECT_EQ(buf.size(), std::size_t{3});
+
+    buf.stop();
+    EXPECT_FALSE(buf.push_overwrite(5));
+    EXPECT_FALSE(buf.push_overwrite(6));
+    EXPECT_FALSE(buf.push_overwrite(7));
+    EXPECT_EQ(buf.size(), std::size_t{3});
+
+    EXPECT_EQ(buf.pop(), std::optional<int>{2});
+    EXPECT_EQ(buf.pop(), std::optional<int>{3});
+    EXPECT_EQ(buf.pop(), std::optional<int>{4});
+    EXPECT_FALSE(buf.pop().has_value());
+}

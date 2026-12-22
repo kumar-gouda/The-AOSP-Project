@@ -420,10 +420,10 @@ $1 = 4`,
   quiz={{
     question: 'When a native crash tombstone reports "signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0", what does this definitively mean?',
     options: [
-      'The process ran out of file descriptors.',
-      'A pointer was dereferenced whose value was null (0x0), which resides in unmapped virtual memory space.',
-      'SELinux blocked the network socket.',
-      'The CPU overheated and throttled.',
+      'The process hit its RLIMIT_NOFILE descriptor limit.',
+      'A null pointer (0x0) in unmapped memory was dereferenced.',
+      'SELinux denied read/write access on an anonymous mmap segment and terminated the offending thread with a synchronous fault.',
+      'The kernel memory killer reclaimed the process stack page under extreme pressure before the thread resumed execution.',
 ],
     answer: 1,
     explain:

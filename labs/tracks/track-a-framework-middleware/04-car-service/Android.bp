@@ -14,7 +14,6 @@ java_library {
     libs: [
         "android.car",
         "android.hardware.cabinsense-V1-java",
-        "services.core",
     ],
     platform_apis: true,
 }

@@ -547,10 +547,10 @@ services.jar: 1 file pushed. 14.2 MB/s (18290124 bytes in 1.22s)
   quiz={{
     question: 'Why MUST a SystemService execute Binder.clearCallingIdentity() before calling a downstream HAL or database?',
     options: [
-      'To make the call execute asynchronously in another thread.',
-      'To prevent Java garbage collection from deleting the Binder stub.',
-      'Because clearCallingIdentity() compresses the parcel payload.',
-      'Because the downstream HAL requires the privileges of system_server (UID 1000) rather than the calling app’s untrusted sandbox UID.',
+      'To run the downstream Binder call asynchronously.',
+      'To prevent GC of the remote AIDL callback stub.',
+      'To strip sensitive Parcel metadata and compress large payloads before they cross from /system into the /vendor partition.',
+      'So downstream calls run with system_server privileges, not the app UID.',
 ],
     answer: 3,
     explain:

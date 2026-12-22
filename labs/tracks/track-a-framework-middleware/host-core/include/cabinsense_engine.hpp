@@ -121,11 +121,7 @@ public:
         const AlertLevel level = evaluateAlertLevel(sample);
         sample.alert_level = toInt32(level);
 
-        if (!m_ring.push(sample)) {
-            // Keep telemetry moving: evict oldest sample and retry once.
-            (void)m_ring.pop();
-            (void)m_ring.push(sample);
-        }
+        (void)m_ring.push_overwrite(sample);
 
         if (m_store) {
             (void)m_store->setInt32Property(kVendorDriverAlertLevel, sample.alert_level);

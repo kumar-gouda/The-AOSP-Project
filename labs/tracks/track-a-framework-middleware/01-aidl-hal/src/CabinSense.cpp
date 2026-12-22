@@ -62,6 +62,9 @@ CabinSense::~CabinSense() {
             EX_ILLEGAL_ARGUMENT, "Alert level must be in [0, 3]");
     }
 
+    // Serialize state transition + oneway callback dispatch so concurrent calls
+    // cannot deliver stale alert levels out of order. Lock order: m_dispatch_mutex -> m_mutex.
+    std::lock_guard<std::mutex> dispatch_lock(m_dispatch_mutex);
     std::vector<std::shared_ptr<ICabinSenseCallback>> snapshot;
     {
         std::lock_guard<std::mutex> lock(m_mutex);
@@ -78,7 +81,7 @@ CabinSense::~CabinSense() {
         }
     }
 
-    // Invoke oneway callbacks outside m_mutex to avoid deadlocks or lock stalls.
+    // Invoke oneway callbacks outside m_mutex so readers/writers are not stalled.
     for (const auto& cb : snapshot) {
         const auto status = cb->onAlertChanged(in_level);
         if (!status.isOk()) {
@@ -114,7 +117,8 @@ CabinSense::~CabinSense() {
     const binder_status_t link_status =
         AIBinder_linkToDeath(raw_binder, m_death_recipient, cookie);
     if (link_status != STATUS_OK) {
-        delete cookie;
+        // Do NOT delete cookie here: AIBinder_DeathRecipient_setOnUnlinked guarantees
+        // onDeathCookieUnlinked(cookie) runs even when linkToDeath returns an error.
         return ::ndk::ScopedAStatus::fromStatus(link_status);
     }
 
@@ -175,7 +179,7 @@ void CabinSense::onBinderDied(void* cookie) {
         return;
     }
     if (const auto service = death_cookie->service.lock()) {
-        service->removeDeadCallback(death_cookie->binder);
+        service->removeDeadCallback(death_cookie);
     }
 }
 
@@ -183,15 +187,15 @@ void CabinSense::onDeathCookieUnlinked(void* cookie) {
     delete static_cast<DeathCookie*>(cookie);
 }
 
-void CabinSense::removeDeadCallback(AIBinder* dead_binder) {
+void CabinSense::removeDeadCallback(const DeathCookie* dead_cookie) {
     std::lock_guard<std::mutex> lock(m_mutex);
     const auto before = m_callbacks.size();
     m_callbacks.erase(
         std::remove_if(
             m_callbacks.begin(),
             m_callbacks.end(),
-            [dead_binder](const CallbackEntry& entry) {
-                return entry.callback->asBinder().get() == dead_binder;
+            [dead_cookie](const CallbackEntry& entry) {
+                return entry.cookie == dead_cookie;
             }),
         m_callbacks.end());
     if (m_callbacks.size() != before) {

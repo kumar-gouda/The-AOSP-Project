@@ -355,10 +355,10 @@ Rebooting                                          OKAY [  0.002s]`,
   quiz={{
     question: 'Why must you NEVER execute `fastboot flashing lock` after flashing self-built custom AOSP images on a Pixel?',
     options: [
-      'Because locking the bootloader deletes all contact photos.',
-      'Because fastboot cannot run on locked phones.',
-      'Because locking the bootloader enables hardware cryptographic verification against Google’s factory production keys; because self-built images are signed with test keys, the phone will refuse to boot AND refuse to unlock, permanently bricking the device.',
-      'Because locking the bootloader uninstalls the Linux kernel.',
+      'Locking forces a wipe that corrupts vendor_boot.',
+      'Because the Pixel bootloader permanently disables USB fastboot and adb protocols the moment lock succeeds, even in rescue mode.',
+      'AVB checks against Google keys; test-signed builds fail to boot and can brick the device.',
+      'Because locking strips the GKI kernel modules from boot_a and requires an active Play Services account to re-download signed images.',
 ],
     answer: 2,
     explain:

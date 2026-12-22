@@ -1,0 +1,6 @@
+# SELinux Public Declarations — CabinSense AIDL HAL
+# Place under device/<oem>/<target>/sepolicy/public/ (or SYSTEM_EXT_PUBLIC_SEPOLICY_DIRS).
+# Shared by both the vendor HAL server (vendor_hal/) and platform clients (private/).
+
+hal_attribute(cabinsense)
+type hal_cabinsense_service, service_manager_type, hal_service_type;
