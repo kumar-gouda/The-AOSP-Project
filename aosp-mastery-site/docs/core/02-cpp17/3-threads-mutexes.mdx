@@ -1,0 +1,40 @@
+---
+id: core-cpp17-threads-mutexes
+title: "Core 1.3 — Mutex, Condition Variable & RingBuffer"
+sidebar_label: "1.3 Mutex & RingBuffer"
+slug: /core/02-cpp17/threads-mutexes
+---
+
+# <Term id="mutex">Mutex</Term>, <Term id="condition-variable">Condition Variable</Term> & `RingBuffer`
+
+Start with `labs/core/c00-cpp-onramp/src/04_mutex_and_cv.cpp` and `05_no_exceptions_result.cpp`, then read `labs/core/c02-cpp17-core/include/ring_buffer.hpp` — every single line will click.
+
+## Diagram #6A — Circular `RingBuffer<T>` Memory Layout
+
+![RingBuffer Circular Memory Layout](/img/ring-buffer-layout.svg)
+
+## Diagram #6B — Producer / Consumer Wait-Notify State Flow
+
+```mermaid
+stateDiagram-v2
+    [*] --> Empty: capacity > 0, count == 0
+    Empty --> Active: push() / push_overwrite() + notify_one()
+    Active --> Full: count == capacity
+    Full --> Active: pop() + notify_one(not_full)
+    Full --> Full: push_overwrite() evicts m_tail atomically
+    Active --> Empty: pop() last item
+    Empty --> Stopped: stop() + notify_all()
+    Active --> Stopped: stop() + notify_all()
+    Full --> Stopped: stop() + notify_all()
+    Stopped --> [*]: push* returns false, pop drains remaining
+```
+
+## 3 Golden Rules From `ring_buffer.hpp`
+
+1. Always pass a **predicate lambda** to `wait()` / `wait_for()` (`[this] { return m_stopped || m_count > 0; }`) to survive spurious wakeups.
+2. **Unlock before `notify_one()`** so the woken thread does not immediately block on the mutex you still hold.
+3. **Never throw in HAL/core code** (`05_no_exceptions_result.cpp` compiles with `-fno-exceptions`).
+
+---
+
+**Prev:** [← 1.2 Smart Pointers](/docs/core/02-cpp17/smart-pointers) · **Full Reference:** [Core 1 — C++17 & Systems →](/docs/phase-minus-1-foundation)

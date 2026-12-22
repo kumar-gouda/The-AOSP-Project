@@ -139,6 +139,16 @@ A common mistake for beginners is thinking that typing `m` runs a traditional Ma
                          └─────────────────────┘
 ```
 
+```mermaid
+flowchart LR
+  BP["Android.bp<br/>(Declarative JSON-like)"] --> BL["Blueprint + Soong<br/>(Go Module Evaluation)"]
+  MK["Android.mk<br/>(Legacy GNU Make)"] --> KT["Kati<br/>(Make-to-Ninja Translator)"]
+  BL --> NJ["out/build.ninja<br/>(Combined Dependency DAG)"]
+  KT --> NJ
+  NJ --> EX["Ninja Executor<br/>(Parallel clang / rustc / javac)"]
+  EX --> IMG["Partition Images<br/>(system / vendor / product / boot)"]
+```
+
 <DeepDive title="Why Did Android Abandon GNU Make for Soong + Ninja?">
 In Android 6.0 and earlier, whole-tree Makefiles took over **15 minutes just to evaluate the build tree** before a single C++ file was compiled!
 - **GNU Make is Turing-complete**: Developers wrote complex shell scripts and recursive loops inside `Android.mk`, making builds non-deterministic and impossible to cache reliably.

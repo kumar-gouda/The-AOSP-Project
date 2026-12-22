@@ -145,9 +145,18 @@ adb shell cmd overlay disable com.example.cabinsense.hmi.rro.oem`}
   expect={`Overlay com.example.cabinsense.hmi.rro.oem enabled/disabled; alert text updates to WARN (2).`}
 />
 
+```mermaid
+flowchart LR
+  BASE["Base APK<br/>CabinSenseHmiApp<br/>(lowest priority)"] --> STAT["Static RRO<br/>isStatic=true<br/>(product/overlay)"]
+  STAT --> DYN["Dynamic RRO<br/>cmd overlay enable<br/>(highest priority)"]
+  DYN --> RES["Resolved Resources<br/>Colors / Strings / Layouts"]
+```
+
 ---
 
 ## 4. Mapping CabinSense to Scalable UI (`03-scalable-ui`)
+
+![AAOS Scalable UI Multi-Panel Layout](/img/scalable-ui-panels.svg)
 
 | Building Block | Role | `CabinSense` Mapping |
 | :--- | :--- | :--- |
@@ -194,7 +203,7 @@ adb shell cmd overlay disable com.example.cabinsense.hmi.rro.oem`}
     {
       symptom: 'HAL alert updates do not appear on the HMI screen',
       cause: 'CabinSenseService failed to register with ICabinSense/default or push updates to VHAL.',
-      fix: 'Check adb shell dumpsys cabinsense_manager and confirm VENDOR_DRIVER_ALERT_LEVEL (0x21400101) updates via IVehicle dumpsys.',
+      fix: 'Check adb shell dumpsys android.hardware.cabinsense.ICabinSense/default and confirm VENDOR_DRIVER_ALERT_LEVEL (0x21400101) updates via adb shell dumpsys android.hardware.automotive.vehicle.IVehicle/default --get 0x21400101.',
     },
   ]}
 />

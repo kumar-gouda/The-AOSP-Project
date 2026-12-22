@@ -256,6 +256,30 @@ Declare the AIDL service string label in `service_contexts`:
 android.hardware.foo.IFoo/default    u:object_r:hal_foo_service:s0
 ```
 
+### Treble SELinux Policy Split (System vs. Vendor)
+
+Under Project Treble, system (`coredomain`) policy cannot directly reference private vendor daemon types. Instead, `public/` declares shared attributes and service types that both sides bind to:
+
+```mermaid
+flowchart TD
+  subgraph PUB["public/ (Shared Treble Contract)"]
+    ATTR["hal_attribute(cabinsense)<br/>hal_cabinsense_client / server"]
+    SVC["type hal_cabinsense_service,<br/>hal_service_type, service_manager_type"]
+  end
+  subgraph PRIV["private/ (System Partition)"]
+    CS["carservice_app.te<br/>hal_client_domain(carservice_app, hal_cabinsense)"]
+    SM["servicemanager<br/>enforces service_contexts lookup"]
+  end
+  subgraph VEND["vendor_hal/ (Vendor Partition)"]
+    HAL["hal_cabinsense_default.te<br/>hal_server_domain(hal_cabinsense_default, hal_cabinsense)"]
+  end
+  CS --> ATTR
+  HAL --> ATTR
+  CS -->|"find (Binder IPC)"| SM
+  HAL -->|"add (AServiceManager_addService)"| SM
+  SM -.-> SVC
+```
+
 ---
 
 ## 5. Resolving Real AVC Denials
@@ -269,6 +293,8 @@ Let's dissect a real denial line from `dmesg`:
 ```text
 type=1400 audit(1727401234.567:42): avc: denied { read open } for pid=1420 comm="vendor.foo-serv" name="foo_node" dev="sysfs" ino=8412 scontext=u:r:vendor_foo:s0 tcontext=u:object_r:sysfs:s0 tclass=file permissive=0
 ```
+
+![Anatomy of an SELinux avc: denied Log Line](/img/avc-denied-anatomy.svg)
 
 <DeepDive title="Breaking Down the AVC Denial Tokens">
 - `avc: denied { read open }`: The requested operations that were blocked.

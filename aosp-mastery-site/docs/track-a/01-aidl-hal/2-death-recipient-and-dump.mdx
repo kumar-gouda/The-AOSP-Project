@@ -1,0 +1,73 @@
+---
+id: track-a-aidl-death-recipient
+title: "A1.2 — DeathRecipient, Cookies & dump()"
+sidebar_label: "A1.2 DeathRecipient & dump"
+slug: /track-a/01-aidl-hal/death-recipient-and-dump
+---
+
+# <Term id="deathrecipient">DeathRecipient</Term>, Cookie Lifetime & `dump()`
+
+When a client process (`CarService`) crashes, the HAL must **not** keep calling a dead Binder handle forever. `libbinder_ndk` notifies your HAL automatically through `AIBinder_DeathRecipient`.
+
+## Diagram #16A — Interactive `linkToDeath` & Crash Cleanup Walkthrough
+
+<FlowStepper
+  title="AIDL NDK Callback + DeathRecipient Lifecycle"
+  steps={[
+    {
+      label: 'Client Registers',
+      layer: 'CarService → HAL',
+      payload: 'registerCallback(cb)',
+      explanation: 'CarService sends its ICabinSenseCallback Binder proxy to ICabinSense/default.',
+    },
+    {
+      label: 'Allocate Cookie',
+      layer: 'HAL (m_mutex held)',
+      payload: 'new DeathCookie{weak_ptr<CabinSense>, raw_binder}',
+      explanation: 'Stores weak_ptr<CabinSense> (NOT raw this!) so an in-flight death event cannot use-after-free a destroyed HAL.',
+    },
+    {
+      label: 'Link Death',
+      layer: 'libbinder_ndk',
+      payload: 'AIBinder_linkToDeath(raw_binder, recipient, cookie)',
+      explanation: 'Registers onBinderDied + onDeathCookieUnlinked. CRITICAL: Do NOT delete cookie if linkToDeath fails — onUnlinked runs even on error!',
+    },
+    {
+      label: 'Client Crashes',
+      layer: 'Kernel → HAL',
+      payload: 'onBinderDied(cookie)',
+      explanation: 'Locks cookie->service.lock(); if alive, removes the dead entry from m_callbacks under m_mutex.',
+    },
+    {
+      label: 'Cookie Freed',
+      layer: 'libbinder_ndk',
+      payload: 'onDeathCookieUnlinked(cookie)',
+      explanation: 'Single owner that calls delete static_cast<DeathCookie*>(cookie). Zero double-free, zero leaks.',
+    },
+  ]}
+/>
+
+## Diagram #16B — Sequence View (`oneway` + Death Cleanup)
+
+```mermaid
+sequenceDiagram
+    participant C as CarService (Client)
+    participant H as CabinSense HAL (Server)
+    participant L as libbinder_ndk
+
+    C->>H: registerCallback(cb)
+    H->>L: AIBinder_linkToDeath(raw_binder, recipient, cookie)
+    L-->>H: STATUS_OK
+    H->>H: push_back({cb, cookie})
+    Note over C,L: Client crashes unexpectedly
+    L->>H: onBinderDied(cookie)
+    H->>H: service.lock() -> removeDeadCallback(cookie)
+    L->>H: onDeathCookieUnlinked(cookie)
+    H->>H: delete cookie
+```
+
+> **In `unregisterCallback()`:** Always move `it->callback` into a local `std::shared_ptr<ICabinSenseCallback> callback_to_unlink` **before** erasing from `m_callbacks`, so `raw_binder` stays valid until `AIBinder_unlinkToDeath()` returns!
+
+---
+
+**Prev:** [← A1.1 HAL L1 → L2 → L3](/docs/track-a/01-aidl-hal/level1-to-3) · **Next:** [A2.1 JNI L1 → L2 → L3 →](/docs/track-a/02-jni-vhal-carservice/jni-bridge-level1-to-3)

@@ -127,6 +127,59 @@ From power button press to interactive home screen, the handoff passes through 6
  6. system_server         Starts 80+ SystemServices; launches Launcher (Home Screen) app!
 ```
 
+<FlowStepper
+  title="Interactive Android / AAOS Boot Chain (Power On → Home Screen)"
+  steps={[
+    {
+      label: 'Boot ROM',
+      layer: 'SoC Silicon',
+      payload: 'verify(bootloader)',
+      explanation: 'Immutable ROM burned at fabrication verifies the bootloader signature against hardware fuses before transferring execution.',
+    },
+    {
+      label: 'Bootloader / GBL',
+      layer: 'Firmware (AVB 2.0)',
+      payload: 'vbmeta + boot.img / init_boot.img',
+      explanation: 'Initializes DDR RAM, picks the active A/B slot, validates AVB 2.0 signatures, and jumps to the Linux kernel.',
+    },
+    {
+      label: 'Linux Kernel',
+      layer: 'ACK / GKI (Ring 0)',
+      payload: 'start_kernel() → /init',
+      explanation: 'Configures the MMU, scheduler, interrupts, and early drivers, unpacks the ramdisk, and execs first-stage init as PID 1.',
+    },
+    {
+      label: 'init (PID 1)',
+      layer: 'Two-Stage Userspace',
+      payload: 'dm-verity → switch_root → sepolicy',
+      explanation: 'First-stage mounts dynamic super partitions; second-stage loads SELinux policy, starts servicemanager, and parses init.rc.',
+    },
+    {
+      label: 'Zygote',
+      layer: 'ART Pre-Warmed VM',
+      payload: 'fork() → system_server',
+      explanation: 'Pre-loads core Java classes and shared native libraries once, then forks system_server and app processes with Copy-on-Write.',
+    },
+    {
+      label: 'system_server & CarService',
+      layer: 'Framework / AAOS',
+      payload: 'PHASE_BOOT_COMPLETED',
+      explanation: 'Starts ActivityManager, PackageManager, and (on AAOS) CarService (com.android.car), then launches the Home/Cluster HMI.',
+    },
+  ]}
+/>
+
+```mermaid
+flowchart LR
+  ROM["Boot ROM<br/>(SoC Silicon)"] --> BL["Bootloader / GBL<br/>(AVB 2.0 + Slot)"]
+  BL --> K["Linux Kernel<br/>(GKI + Ramdisk)"]
+  K --> I1["init Stage 1<br/>(Mount super)"]
+  I1 --> I2["init Stage 2<br/>(SELinux + .rc)"]
+  I2 --> Z["Zygote<br/>(ART Preload)"]
+  Z --> SS["system_server<br/>(Core Services)"]
+  SS --> CS["CarService<br/>(AAOS Only)"]
+```
+
 <DeepDive title="First-Stage vs. Second-Stage Init (PID 1)">
 Why does `init` execute in two separate stages?
 1. **First-Stage Init (Ramdisk / init_boot partition)**:
@@ -238,6 +291,17 @@ service spine_sensor /vendor/bin/spine_sensor_daemon
     group system input
     capabilities NET_ADMIN
     oneshot
+```
+
+```mermaid
+stateDiagram-v2
+  [*] --> Parsed: init reads .rc
+  Parsed --> Starting: class_start / trigger
+  Starting --> Running: fork() + exec() + domain transition
+  Running --> Stopped: exit (oneshot)
+  Running --> Restarting: crash (default respawn)
+  Restarting --> Starting: backoff (critical -> reboot recovery if 4x in 4m)
+  Stopped --> [*]
 ```
 
 <CodeAnnotator

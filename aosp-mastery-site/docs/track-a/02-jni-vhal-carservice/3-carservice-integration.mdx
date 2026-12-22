@@ -1,0 +1,35 @@
+---
+id: track-a-carservice-integration
+title: "A2.3 — CabinSenseService Lifecycle & Reconnect"
+sidebar_label: "A2.3 CarService Lifecycle"
+slug: /track-a/02-jni-vhal-carservice/carservice-integration
+---
+
+# `CabinSenseService` Inside <Term id="carservice">CarService</Term>
+
+Because `CabinSenseService` consumes `CarPropertyManager` (`android.car` APIs), it lives inside **`CarService` (`carservice_app`)** — **not** `system_server`.
+
+## Diagram #20 — Connection, Reconnect Backoff & Echo-Loop Guard
+
+```mermaid
+stateDiagram-v2
+    [*] --> Connecting: start() on HandlerThread
+    Connecting --> Connected: checkService() != null + linkToDeath + registerCallback
+    Connecting --> BackoffWait: HAL unavailable or RemoteException
+    BackoffWait --> Connecting: postDelayed(500ms -> 1s -> 2s -> ... -> 10s cap)
+    Connected --> BackoffWait: binderDied() -> unlinkQuietly() + clear mHal
+    Connected --> Connected: HAL alert != mLastVhalLevel -> setIntProperty()
+    Connected --> Connected: VHAL event != mLastHalLevel -> hal.reportAlertLevel()
+    Connected --> Released: release() -> unregister + unlink + quitSafely()
+    BackoffWait --> Released: release() -> cancel pending reconnect
+    Released --> [*]
+```
+
+## SELinux Rule (Important!)
+
+- Client access to vendor HAL: `hal_client_domain(carservice_app, hal_cabinsense)` (`labs/core/c06-selinux-essentials/private/carservice_app.te`).
+- If registering `ICabinSenseManager` directly with `servicemanager` as `"cabinsense"`, use `cabinsense_service` (`service_manager_type`, **not** `system_server_service`!) in `public/service.te` + `private/service_contexts` + `add_service(carservice_app, cabinsense_service)`.
+
+---
+
+**Prev:** [← A2.2 AAOS VHAL](/docs/track-a/02-jni-vhal-carservice/aaos-vhal) · **Full Reference:** [A2 — Framework & CarService →](/docs/phase-7-framework-layer)

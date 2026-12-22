@@ -156,6 +156,18 @@ Different engineering problems demand different tools. Use this matrix to select
   ]}
 />
 
+### Quick Triage Decision Tree: Which Tool First?
+
+```mermaid
+flowchart TD
+  S["Symptom on Host or Device"] --> Q1{"Process exited with<br/>signal (SIGSEGV / SIGABRT)?"}
+  Q1 -->|"Yes — reproduces on host"| ASAN["ASan + UBSan<br/>(UAF / overflow / UB)"]
+  Q1 -->|"Yes — on device only"| TOMB["Tombstone + ndk-stack<br/>(/data/tombstones/)"]
+  Q1 -->|"No — hang / freeze"| ANR["ANR / Thread Dump<br/>(/data/anr/ + traces)"]
+  Q1 -->|"No — flaky corruption<br/>across threads"| TSAN["TSan<br/>(data races / lock order)"]
+  Q1 -->|"No — slow / janky frames"| PERF["Perfetto + ftrace<br/>(SQL query + timeline)"]
+```
+
 ---
 
 ## 3. Dissecting a Tombstone: From Crash to Source Line

@@ -1,0 +1,29 @@
+---
+id: track-a-aaos-vhal
+title: "A2.2 — AAOS VHAL & Property ID Bitfields"
+sidebar_label: "A2.2 AAOS VHAL"
+slug: /track-a/02-jni-vhal-carservice/aaos-vhal
+---
+
+# AAOS <Term id="vhal">VHAL</Term> (`0x21400101`)
+
+The Vehicle HAL (`android.hardware.automotive.vehicle.IVehicle/default`) represents every car signal (speed, gear, HVAC, custom OEM alerts) as a typed **32-bit property ID**.
+
+## Diagram #19 — 32-Bit Property ID Breakdown (`VENDOR_DRIVER_ALERT_LEVEL`)
+
+![VHAL 32-Bit Property ID Bitfield Breakdown](/img/vhal-prop-bitfield.svg)
+
+## Emulator JSON Config vs. Production ECU
+
+| Mode | Path / Class | Purpose |
+| :--- | :--- | :--- |
+| **Default Emulator JSON** | `/vendor/etc/automotive/vhalconfig/` | Loaded by `FakeVehicleHardware` (Android 14+) |
+| **Override JSON** | `/vendor/etc/automotive/vhaloverride/` | Active when `persist.vendor.vhal_init_value_override` is set early before VHAL init |
+| **Remote/VM Proxy** | `GRPCVehicleHardware` (Android 16+) | HIL / multi-VM simulation proxy |
+| **Production Vehicle** | Custom C++ `IVehicleHardware` | Talks to CAN / SOME/IP / real ECUs |
+
+See [`labs/tracks/track-a-framework-middleware/03-aaos-vhal/README.md`](https://github.com/kumar-gouda/The-AOSP-Project/blob/master/labs/tracks/track-a-framework-middleware/03-aaos-vhal/README.md) for the exact `dumpsys` and `adb shell cmd car_service inject-vhal-event 0x21400101 3` verification commands.
+
+---
+
+**Prev:** [← A2.1 JNI L1 → L2 → L3](/docs/track-a/02-jni-vhal-carservice/jni-bridge-level1-to-3) · **Next:** [A2.3 CarService Integration →](/docs/track-a/02-jni-vhal-carservice/carservice-integration)

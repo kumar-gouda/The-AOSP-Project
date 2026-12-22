@@ -85,7 +85,8 @@ Alongside the interactive curriculum site, this repository includes the Hub-and-
 
 ```text
 labs/
-├── core/                                    <-- Mandatory Core (c01–c07)
+├── core/                                    <-- Mandatory Core (c00–c07)
+│   ├── c00-cpp-onramp/                      <-- Beginner C++17 on-ramp (RAII, smart ptrs, mutex, Result)
 │   ├── c01-env-and-cuttlefish/              <-- Environment verification gate
 │   ├── c02-cpp17-core/                      <-- C++17 RingBuffer (RAII, Move Semantics, GTest)
 │   ├── c03-ipc-and-binder/                  <-- POSIX Shared Memory Producer & Consumer
@@ -107,7 +108,7 @@ labs/
 
 | Tier | What Is Covered | How It Is Verified |
 | :--- | :--- | :--- |
-| **Host-CI Verified** (`STATIC-CHECKED` / `HOST-TESTED`) | `aosp-mastery-site/` (19 units, 23 competencies, 60 glossary terms, strict links, Node unit tests), `labs/core/c02-cpp17-core`, `labs/core/c07-native-debugging`, `labs/tracks/track-a-framework-middleware/host-core`, `01-abi-probe`, `gki_abi_checker.py`, `labs/**/*.sh` (`bash -n` + `shellcheck`), XML/JSON/Soong `..`/SELinux contract checks | Automatically on every PR & push via GitHub Actions (`CMake + GTest + ASan/UBSan + TSan + Docusaurus build`) |
+| **Host-CI Verified** (`STATIC-CHECKED` / `HOST-TESTED`) | `aosp-mastery-site/` (19 core units, 3 Stage 0 guides, 11 visual micro-lessons, 7 technical SVGs, native Mermaid diagrams, 23 competencies, 60 glossary terms, strict links, Node unit tests), `labs/core/c00-cpp-onramp`, `labs/core/c02-cpp17-core`, `labs/core/c07-native-debugging`, `labs/tracks/track-a-framework-middleware/host-core`, `01-abi-probe`, `gki_abi_checker.py`, `labs/**/*.sh` (`bash -n` + `shellcheck`), XML/JSON/Soong `..`/SELinux contract checks | Automatically on every PR & push via GitHub Actions (`CMake + GTest + ASan/UBSan + TSan + Docusaurus build`) |
 | **AOSP Tree Integration Modules** (`DOCUMENTED` / `DEVICE-TESTED` pending) | Soong `Android.bp` (`c04`, `01-aidl-hal`, `02-jni-bridge`, `03-aaos-vhal`, `04-car-service`, `track-b`, `track-e`), Treble SELinux policy (`c06`), ACK `.ko` kernel modules (`track-c/03-kmod`, `04-driver`) | Requires an AOSP checkout (`m` + `cvd create`): use **`aosp_cf_x86_64_auto-aosp_current-userdebug`** for AAOS `CarService`/VHAL/HMI (`CabinSenseActivity`), or **`aosp_cf_x86_64_sdv_core-aosp_current-userdebug`** (Android 17 QPR2 / AAOS 26Q4; `sdv_core_cf` on base Android 17) for SDV Core bundles |
 
 ### Running Workspace Verification:
@@ -195,13 +196,13 @@ The-AOSP-Project/
 │       └── deploy.yml                  <-- Automated GitHub Pages deployment
 ├── labs/                               <-- Hub-and-Spoke C++/C/Rust/Java/Kernel labs
 │   ├── verify.sh                       <-- Scope-based automated verification script
-│   ├── core/                           <-- Mandatory Core (c01–c07)
+│   ├── core/                           <-- Mandatory Core (c00–c07)
 │   ├── tracks/                         <-- Specialized tracks (A–E; D planned)
 │   │   └── track-a-framework-middleware/
 │   │       └── ADR-001-cabinsense.md   <-- Architecture decision record & status vocab
 │   └── electives/                      <-- Optional modules
 ├── aosp-mastery-site/                  <-- Docusaurus Web Application
-│   ├── docs/                           <-- 19 Learning Units (.mdx) + intro/changelog/glossary
+│   ├── docs/                           <-- 19 Core Units + 3 Stage 0 + 11 Micro-Lessons + intro/changelog/glossary
 │   ├── data/
 │   │   ├── competency-map.yaml         <-- Single Source of Truth for Skills & Tiers
 │   │   ├── glossary-terms.mjs          <-- Shared 60-term Glossary + <Term> data

@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 280" role="img" aria-labelledby="t d">
+  <title id="t">VHAL 32-Bit Property ID Bitfield Breakdown</title>
+  <desc id="d">Bit layout of VENDOR_DRIVER_ALERT_LEVEL 0x21400101 showing Group, Area, Type, and Unique ID fields.</desc>
+  <defs>
+    <style>
+      .bg { fill: #0f172a; }
+      .h { font: 700 18px system-ui, sans-serif; fill: #f8fafc; }
+      .s { font: 400 12px system-ui, sans-serif; fill: #94a3b8; }
+      .bits { font: 600 11px ui-monospace, monospace; fill: #94a3b8; }
+      .hex { font: 700 20px ui-monospace, monospace; fill: #0f172a; }
+      .name { font: 700 12.5px system-ui, sans-serif; fill: #0f172a; }
+      .mean { font: 400 11.5px system-ui, sans-serif; fill: #cbd5e1; }
+      .code { font: 600 12px ui-monospace, monospace; fill: #38bdf8; }
+    </style>
+  </defs>
+  <rect class="bg" width="800" height="280" rx="14"/>
+  <text class="h" x="28" y="36">VHAL 32-Bit Property ID — 0x21400101 (557842689)</text>
+  <text class="s" x="28" y="55">Every AAOS VehicleProperty ID packs 4 fields into one signed 32-bit integer (VENDOR_DRIVER_ALERT_LEVEL).</text>
+
+  <!-- Bit headers -->
+  <text class="bits" x="58" y="84">Bits 31..28 (4)</text>
+  <text class="bits" x="198" y="84">Bits 27..24 (4)</text>
+  <text class="bits" x="342" y="84">Bits 23..16 (8)</text>
+  <text class="bits" x="572" y="84">Bits 15..0 (16)</text>
+
+  <!-- Field boxes -->
+  <rect x="28" y="94" width="136" height="72" rx="8" fill="#fb7185"/>
+  <text class="hex" x="72" y="128">0x2</text>
+  <text class="name" x="55" y="150">GROUP</text>
+
+  <rect x="172" y="94" width="136" height="72" rx="8" fill="#fbbf24"/>
+  <text class="hex" x="216" y="128">0x1</text>
+  <text class="name" x="206" y="150">AREA</text>
+
+  <rect x="316" y="94" width="150" height="72" rx="8" fill="#38bdf8"/>
+  <text class="hex" x="366" y="128">0x40</text>
+  <text class="name" x="366" y="150">TYPE</text>
+
+  <rect x="474" y="94" width="298" height="72" rx="8" fill="#4ade80"/>
+  <text class="hex" x="578" y="128">0x0101</text>
+  <text class="name" x="554" y="150">UNIQUE PROPERTY ID</text>
+
+  <!-- Meanings -->
+  <text class="mean" x="28" y="190">VehiclePropertyGroup::</text>
+  <text class="mean" x="28" y="206" font-weight="700" fill="#fb7185">VENDOR (0x20000000)</text>
+
+  <text class="mean" x="172" y="190">VehicleArea::</text>
+  <text class="mean" x="172" y="206" font-weight="700" fill="#fbbf24">GLOBAL (0x01000000)</text>
+
+  <text class="mean" x="316" y="190">VehiclePropertyType::</text>
+  <text class="mean" x="316" y="206" font-weight="700" fill="#38bdf8">INT32 (0x00400000)</text>
+
+  <text class="mean" x="474" y="190">OEM-assigned ID (0x0000..0xFFFF)</text>
+  <text class="mean" x="474" y="206" font-weight="700" fill="#4ade80">Driver Alert Level (0..3)</text>
+
+  <!-- Footer formula -->
+  <rect x="28" y="226" width="744" height="36" rx="6" fill="#1e293b" stroke="#475569"/>
+  <text class="code" x="44" y="249">0x20000000 | 0x01000000 | 0x00400000 | 0x00000101  ==  0x21400101  (557842689)</text>
+</svg>

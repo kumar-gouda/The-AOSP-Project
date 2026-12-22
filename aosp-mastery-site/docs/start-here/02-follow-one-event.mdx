@@ -1,0 +1,96 @@
+---
+id: start-here-follow-one-event
+title: "Stage 0.2 — Follow One Event End-to-End"
+sidebar_label: "0.2 Follow One Event"
+slug: /start-here/follow-one-event
+---
+
+import {DeepDive} from '@site/src/components/Unit';
+
+# Follow One Event End-to-End (`CabinSense`)
+
+The fastest way to stop feeling lost in AOSP is to watch **one real number** travel through the whole stack:
+
+> **Scenario:** Cabin temperature spikes to **46.0°C** while the car is moving at **110 km/h**.  
+> **Goal:** Turn the driver alert banner in `CabinSenseActivity` **red (`CRITICAL = 3`)**.
+
+## Diagram #2A — Interactive Hop-by-Hop Walkthrough
+
+<FlowStepper
+  title="CabinSense Alert Journey (46°C → Red HMI Banner)"
+  steps={[
+    {
+      label: 'Sensor Reading',
+      layer: 'Layer 6 / Core',
+      payload: 'temp=46.0f, speed=110.0f',
+      explanation: 'A telemetry sample enters CabinSenseEngine (or a simulated trigger in the AIDL HAL). Alert rules classify 46°C + 110 km/h as CRITICAL (level 3).',
+    },
+    {
+      label: 'AIDL HAL',
+      layer: 'Layer 3 (Vendor)',
+      payload: 'ICabinSense::reportAlertLevel(3)',
+      explanation: 'Inside android.hardware.cabinsense-service, CabinSense updates m_alert_level under m_mutex, copies callback handles, releases the lock, and fires oneway callbacks.',
+    },
+    {
+      label: 'Binder & AParcel',
+      layer: 'Layer 5 (Kernel)',
+      payload: 'AParcel { int32: 3 }',
+      explanation: 'The Binder driver copies the small payload straight into the receiver’s mmap-backed buffer (1016 KB on 4 KB pages) and wakes a sleeping worker thread.',
+    },
+    {
+      label: 'CarService Bridge',
+      layer: 'Layer 2 (carservice_app)',
+      payload: 'onAlertChanged(3) → setIntProperty(0x21400101, 3)',
+      explanation: 'CabinSenseService receives the callback via direct Java AIDL (not JNI), guards against echo loops, and writes VENDOR_DRIVER_ALERT_LEVEL to VHAL.',
+    },
+    {
+      label: 'AAOS VHAL',
+      layer: 'Layer 3 (IVehicle)',
+      payload: 'VehiclePropValue { prop: 0x21400101, int32: [3] }',
+      explanation: 'FakeVehicleHardware (emulator) or a production C++ IVehicleHardware updates property 0x21400101 and notifies subscribed listeners.',
+    },
+    {
+      label: 'HMI Banner',
+      layer: 'Layer 1 (App)',
+      payload: 'onChangeEvent(CRITICAL)',
+      explanation: 'CabinSenseActivity (marked distractionOptimized=true) receives the update via CarPropertyManager and switches the driver alert banner to red.',
+    },
+  ]}
+/>
+
+## Diagram #2B — Complete Sequence Diagram
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant HAL as ICabinSense/default (Vendor C++)
+    participant KRN as /dev/binder (Linux Kernel)
+    participant CAR as CabinSenseService (carservice_app)
+    participant VHAL as IVehicle/default (VHAL)
+    participant HMI as CabinSenseActivity (AAOS HMI)
+
+    HAL->>HAL: Update m_alert_level = 3 (under m_mutex)
+    HAL->>KRN: oneway onAlertChanged(3) via AParcel
+    KRN->>CAR: Wake Binder thread & deliver payload
+    CAR->>CAR: Check echo-loop guard (mLastVhalLevel != 3)
+    CAR->>VHAL: setIntProperty(0x21400101, 3)
+    VHAL-->>HMI: CarPropertyEventCallback(0x21400101 = 3)
+    HMI->>HMI: Render CRITICAL red alert banner
+```
+
+## Key Vocabulary You Just Used
+
+Hover, focus, or click any dotted term for a quick plain-English refresher:
+
+- <Term id="binder">Binder</Term> moves the message across process walls.
+- <Term id="aparcel">AParcel</Term> packs the integer `3` in strict wire order.
+- <Term id="deathrecipient">DeathRecipient</Term> wakes up <Term id="carservice">CarService</Term> if the HAL restarts so it reconnects automatically.
+- <Term id="carpropertymanager">CarPropertyManager</Term> is the Java API `CabinSenseActivity` uses to subscribe to <Term id="vhal">VHAL</Term> properties.
+
+<DeepDive title="Wait — where does JNI (02-jni-bridge) fit into this picture?" defaultOpen={false}>
+It **does not** sit between `CabinSenseService` and `ICabinSense/default`! In modern AAOS, Java talks straight to `@VintfStability` AIDL HALs via generated Java stubs. `02-jni-bridge` is a **standalone lab** teaching how to wrap an in-process C++ library (`CabinSenseEngine`) and attach native worker threads safely via <Term id="javavm">JavaVM</Term> and <Term id="jnienv">JNIEnv</Term>.
+</DeepDive>
+
+---
+
+**Previous:** [← 0.1 Big Picture](/docs/start-here/big-picture) · **Next:** [0.3 App Dev → Systems Mindset →](/docs/start-here/app-to-systems-mindset)

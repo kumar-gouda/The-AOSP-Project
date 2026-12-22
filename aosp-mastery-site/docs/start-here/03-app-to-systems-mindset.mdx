@@ -1,0 +1,53 @@
+---
+id: start-here-app-to-systems-mindset
+title: "Stage 0.3 — App Dev to Systems Mindset"
+sidebar_label: "0.3 App → Systems Mindset"
+slug: /start-here/app-to-systems-mindset
+---
+
+import {DeepDive} from '@site/src/components/Unit';
+
+# From App Developer to AOSP Systems Engineer
+
+If you already know **Java, Kotlin, or Python**, you already understand half of Android. The jump to AOSP feels scary only because four familiar concepts get stricter below the app layer.
+
+## App Dev vs. Systems Dev Cheat Sheet
+
+| Concept | App / Backend World | AOSP / AAOS Systems World |
+| :--- | :--- | :--- |
+| **Memory** | Garbage Collector frees unused objects later | C++ <Term id="raii">RAII</Term> & <Term id="smart-pointer">Smart Pointers</Term> free memory deterministically |
+| **Talking Across Components** | `Intent`, REST/JSON, in-process calls | <Term id="binder">Binder</Term> <Term id="aidl">AIDL</Term> + <Term id="aparcel">AParcel</Term> across isolated processes |
+| **Errors** | `try { ... } catch (Exception e)` | Status codes & `std::optional` (`-fno-exceptions` in HALs) |
+| **Permissions** | Runtime Android manifest permissions | Manifest permissions **plus** <Term id="selinux">SELinux</Term> mandatory access control |
+| **Build Tool** | Gradle (`build.gradle.kts`) | <Term id="soong">Soong</Term> (`Android.bp`) → <Term id="ninja">Ninja</Term> |
+| **Concurrency** | `synchronized` / coroutines | <Term id="mutex">Mutex</Term>, <Term id="condition-variable">Condition Variable</Term>, ASan/TSan |
+
+## Diagram #3 — Hub-and-Spoke Track Decision Flowchart
+
+Do **not** try to memorize every phase in a straight line. Finish **Core** first, then pick **one** track based on your goal:
+
+```mermaid
+flowchart TD
+    S0["Stage 0: Visual On-Ramp (No Setup)"] --> C0["c00: C++17 Warm-Up (5 tiny files)"]
+    C0 --> CORE["Mandatory Core (Core 1–8 / c01–c07)"]
+    CORE --> Q{"Which role are you aiming for?"}
+    Q -->|"HAL, Binder, JNI, CarService"| TA["Track A: Framework & Middleware"]
+    Q -->|"Cluster, UI, Themes, AAOS Apps"| TB["Track B: HMI, RRO & Scalable UI"]
+    Q -->|"GKI, KMI, Drivers, Bring-Up"| TC["Track C: BSP & Kernel"]
+    Q -->|"AudioFlinger, CarAudio, EVS"| TD["Track D: Multimedia & Audio (Planned)"]
+    Q -->|"Rust, APEX, Gerrit, Hardening"| TE["Track E: Build & Hardening"]
+```
+
+## Your First 3 Steps After Stage 0
+
+1. **Practice 5 tiny C++ files (no AOSP tree needed):** Open `labs/core/c00-cpp-onramp/` — each file takes ~5 minutes and covers RAII, pointers, smart pointers, mutex/CV, and `-fno-exceptions`.
+2. **Level up to Core C++17:** Move into [Core 1 — C++17 & Systems](/docs/phase-minus-1-foundation) and `labs/core/c02-cpp17-core/` (`RingBuffer` + `ListenerRegistry`).
+3. **Check your machine before downloading AOSP:** Use [Core 2 — Basecamp & Env](/docs/phase-0-basecamp) to confirm disk/RAM/KVM before syncing hundreds of GB.
+
+<DeepDive title="Do I need Track C (Kernel) before Track A (Framework/HAL)?" defaultOpen={false}>
+**No.** You only need to understand *what* `/dev/binder` does conceptually (single-copy `mmap` payload transfer and sleeping wait/wake threads) — which you just saw in Stage 0.2. You can build Track A (`AIDL HAL`, `CarService`, `VHAL`) without ever compiling a Linux kernel.
+</DeepDive>
+
+---
+
+**Previous:** [← 0.2 Follow One Event](/docs/start-here/follow-one-event) · **Start Core:** [Core 1 — C++17 & Systems →](/docs/phase-minus-1-foundation)

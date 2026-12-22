@@ -54,9 +54,10 @@ or historical pre-Android 16 examples are explicitly labeled in the unit.
 
 ## Where to go next
 
-Start with **[Phase -1 — Foundation](./phase-minus-1-foundation)**: build the C++17
-and systems-C skills you will use in every later phase.
+New to AOSP or systems programming? Start with the **15-minute visual orientation** before touching C++ or build commands:
 
-Then continue to **[Phase 0 — Basecamp](./phase-0-basecamp)**: set up mission
-control before the first mission.
+1. **[Stage 0.1 — The Big Picture (6 Layers)](./start-here/big-picture)**: See the clickable AOSP/AAOS stack and where every lab lives.
+2. **[Stage 0.2 — Follow One Event](./start-here/follow-one-event)**: Trace one 46°C cabin spike from sensor to red HMI banner.
+3. **[Stage 0.3 — App → Systems Mindset](./start-here/app-to-systems-mindset)**: Pick your track and map Java/Kotlin habits to C++/Binder.
 
+Then jump into **[Core 00 C++17 On-Ramp (`labs/core/c00-cpp-onramp/`)](https://github.com/kumar-gouda/The-AOSP-Project/tree/master/labs/core/c00-cpp-onramp)** and **[Phase -1 — Foundation](./phase-minus-1-foundation)**, followed by **[Phase 0 — Basecamp](./phase-0-basecamp)**.
