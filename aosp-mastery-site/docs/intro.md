@@ -48,7 +48,7 @@ or historical pre-Android 16 examples are explicitly labeled in the unit.
 - **[Visual Roadmap](/roadmap)**: See all 19 curriculum units (18 spine phases + Track B), track progress milestones, and inspect XP tiers at a glance.
 - **[Competency Map](/competency-map)**: The single source of truth for all 23 competencies and evidence criteria.
 - **[Interactive ADB Terminal Sandbox](/terminal)**: Practice running simulated `adb` and `fastboot` commands against an Android 17 / ACK 6.18 GKI mock device directly in your browser.
-- **[AOSP Glossary & Flashcards](./glossary)**: Instant lookup for 47 Android, kernel, and build system terms with interactive 3D active-recall flashcard mode.
+- **[AOSP Glossary & Flashcards](./glossary)**: Instant lookup for 60 Android, AAOS, Modern C++, kernel, and build system terms with interactive 3D active-recall flashcard mode.
 - **Companion Workspace (`labs/`)**: Hub-and-Spoke coding exercises with CMake, Android.bp, and Makefiles in the repository root.
 - **[Changelog](./changelog)**: Documentation and verification updates pinned to Android 17 / ACK 6.18.
 

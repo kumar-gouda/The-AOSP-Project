@@ -54,7 +54,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import pathlib, re, xml.etree.ElementTree as ET, sys
-          docs = sorted(pathlib.Path('docs').glob('*.mdx'))
+          docs = sorted(pathlib.Path('docs').rglob('*.mdx'))
           errors = []
           longest = 0
           total = 0
@@ -73,20 +73,20 @@ jobs:
                   total += 1
                   if lens[ans] == max(lens):
                       longest += 1
-          # Check for stale migration strings across docs and README
+          # Check for stale migration strings across docs (recursive) and README
           obsolete_patterns = [
               r'spine-starter/',
               r'\blaunch_cvd\b',
               r'\bAndroid 15\b',
               r'\bLinux 6\.1\b',
           ]
-          scan_files = list(pathlib.Path('docs').glob('*.md*')) + [pathlib.Path('../README.md')]
+          scan_files = sorted(pathlib.Path('docs').rglob('*.md*')) + [pathlib.Path('../README.md')]
           for sf in scan_files:
               stext = sf.read_text(encoding='utf-8')
               for pat in obsolete_patterns:
                   for m in re.finditer(pat, stext):
                       errors.append(f'{sf}: obsolete reference matching /{pat}/')
-          for svg in pathlib.Path('static/img').glob('*.svg'):
+          for svg in sorted(pathlib.Path('static/img').rglob('*.svg')):
               ET.parse(svg)
           if total > 0 and longest / total > 0.5:
               errors.append(f'Quiz length bias: {longest}/{total} correct answers are longest')

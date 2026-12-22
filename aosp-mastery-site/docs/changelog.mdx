@@ -15,6 +15,7 @@ Release notes and updates for the **AOSP Mastery** learning platform.
 
 - **Track B HMI Lesson & Architecture Diagram**: Added [`track-b-hmi-systemui`](./track-b-hmi-systemui) and `cabinsense-architecture.svg` (19 curriculum units / 23 competencies total).
 - **HAL, SELinux, Host C++, & Quiz Fixes (PR #4)**: Removed double-free in `CabinSense` death cookie handling, added `cc_library_headers` for JNI Soong includes, split Treble SELinux policy (`public/`, `private/`, `vendor_hal/`) for `carservice_app`, fixed `RingBuffer` `push_overwrite()`, balanced quiz option lengths, hardened `Progress` JSON import validation, and upgraded `labs/verify.sh` + CI checks.
+- **Sprint 1 Visual & Progressive-Learning Infrastructure**: Enabled native Mermaid (`@docusaurus/theme-mermaid@3.10.2`), extracted shared `data/glossary-terms.mjs` (**60** terms including AAOS & Modern C++), added `<Term>` inline popovers and `<FlowStepper>`, upgraded `<ArchitectureDiagram>` to a clickable 6-layer map, cleaned sidebar numbering (preserving URLs), switched CI content checks to `rglob`, and removed leaked Track C Phase 4 prerequisites from Core Phase 5 and Track A Phase 6.
 - **Phase 4 & Phase 7 Technical Accuracy Corrections**: Updated GKI/KMI notes to cite STG (`stgdiff`) vs. Android ≤13 `libabigail`, Android 16+ `gendwarfksyms`, and `ANDROID_KABI_RESERVE`; corrected Binder `mmap` size to `BINDER_VM_SIZE` (`1016 KB` on 4 KB pages) and shared async pool (`buffer_size / 2`); replaced broken `am broadcast` overflow command; corrected `clearCallingIdentity()` thread-reset and `AID_SYSTEM` vs. `root` explanations.
 
 ---
@@ -30,10 +31,10 @@ Release notes and updates for the **AOSP Mastery** learning platform.
 - **Interactive Component System**:
   - Interactive prerequisite checklist verification.
   - Live-feedback Checkpoint self-tests.
-  - Architecture diagram ("You Are Here") layer visualizations.
+  - Clickable 6-layer Architecture diagram ("You Are Here") visualizations.
   - Troubleshooting matrix with symptom/cause/fix analysis.
   - Time estimates and difficulty badges for units.
 - **Offline-First Competency Engine**:
   - Validated build-time YAML competency map (`data/competency-map.yaml`).
   - Client-side browser progress tracker with validated JSON export/import.
-  - Searchable glossary containing 47 AOSP and systems engineering terms.
+  - Searchable glossary containing 60 AOSP, AAOS, Modern C++, and systems engineering terms.

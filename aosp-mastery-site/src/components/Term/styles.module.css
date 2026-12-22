@@ -1,0 +1,64 @@
+.termWrap {
+  position: relative;
+  display: inline;
+}
+
+.termButton {
+  appearance: none;
+  background: none;
+  border: none;
+  border-bottom: 1.5px dotted var(--ifm-color-primary);
+  color: var(--ifm-color-primary);
+  cursor: pointer;
+  font: inherit;
+  padding: 0 1px;
+  line-height: inherit;
+}
+
+.termButton:hover,
+.termButton:focus-visible {
+  background: color-mix(in srgb, var(--ifm-color-primary) 10%, transparent);
+  border-radius: 3px;
+  outline: 2px solid transparent;
+}
+
+.termFallback {
+  border-bottom: 1px dashed var(--ifm-color-emphasis-400);
+}
+
+.tooltip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 6px);
+  transform: translateX(-50%);
+  width: min(310px, 82vw);
+  z-index: 40;
+  background: var(--ifm-background-surface-color);
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+  padding: 0.65rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  text-align: left;
+  font-size: 0.84rem;
+  line-height: 1.4;
+  font-weight: 400;
+  color: var(--ifm-font-color-base);
+}
+
+.tooltipTitle {
+  font-size: 0.86rem;
+  color: var(--ifm-color-primary);
+}
+
+.tooltipBody {
+  color: var(--ifm-font-color-base);
+}
+
+.tooltipLink {
+  font-size: 0.78rem;
+  font-weight: 600;
+  margin-top: 0.15rem;
+}
