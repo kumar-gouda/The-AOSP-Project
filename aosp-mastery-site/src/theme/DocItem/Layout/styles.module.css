@@ -1,0 +1,129 @@
+/**
+ * Styles for swizzled DocItem/Layout with collapsible desktop TOC sidebar.
+ */
+
+.docItemContainer header + *,
+.docItemContainer article > *:first-child {
+  margin-top: 0;
+}
+
+.docRow {
+  flex-wrap: nowrap;
+}
+
+@media (max-width: 996px) {
+  .docRow {
+    flex-wrap: wrap;
+  }
+
+  .tocCol,
+  .tocExpandRail {
+    display: none;
+  }
+}
+
+@media (min-width: 997px) {
+  .docItemCol {
+    max-width: 75% !important;
+    min-width: 0;
+  }
+
+  .docItemColExpanded {
+    flex: 1 1 0%;
+    min-width: 0;
+    max-width: 100% !important;
+  }
+
+  .tocCol {
+    min-width: 0;
+  }
+
+  .tocPanel {
+    position: sticky;
+    top: calc(var(--ifm-navbar-height) + 1rem);
+    max-height: calc(100vh - (var(--ifm-navbar-height) + 2rem));
+    display: flex;
+    flex-direction: column;
+  }
+
+  .tocHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 0 0.45rem 0.5rem;
+    margin-bottom: 0.25rem;
+    border-bottom: 1px solid var(--ifm-toc-border-color);
+  }
+
+  .tocTitle {
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--ifm-color-emphasis-700);
+  }
+
+  .tocToggleButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid var(--ifm-toc-border-color);
+    border-radius: 6px;
+    background-color: var(--docusaurus-collapse-button-bg, transparent);
+    color: var(--ifm-color-emphasis-700);
+    cursor: pointer;
+    transition: background-color var(--ifm-transition-fast) ease,
+      color var(--ifm-transition-fast) ease;
+  }
+
+  .tocToggleButton:hover,
+  .tocToggleButton:focus-visible {
+    background-color: var(--docusaurus-collapse-button-bg-hover, rgb(0 0 0 / 10%));
+    color: var(--ifm-color-primary);
+  }
+
+  .tocBody {
+    overflow-y: auto;
+    min-height: 0;
+  }
+
+  /* Inner Docusaurus TOC no longer needs its own sticky wrapper inside .tocPanel */
+  .tocBody > div {
+    position: static;
+    top: auto;
+    max-height: none;
+    overflow-y: visible;
+  }
+
+  .tocExpandRail {
+    flex: 0 0 auto;
+    padding-right: 0.5rem;
+  }
+
+  .tocExpandButton {
+    position: sticky;
+    top: calc(var(--ifm-navbar-height) + 1rem);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 36px;
+    padding: 0;
+    border: 1px solid var(--ifm-toc-border-color);
+    border-radius: 6px;
+    background-color: var(--docusaurus-collapse-button-bg, transparent);
+    color: var(--ifm-color-emphasis-700);
+    cursor: pointer;
+    transition: background-color var(--ifm-transition-fast) ease,
+      color var(--ifm-transition-fast) ease;
+  }
+
+  .tocExpandButton:hover,
+  .tocExpandButton:focus-visible {
+    background-color: var(--docusaurus-collapse-button-bg-hover, rgb(0 0 0 / 10%));
+    color: var(--ifm-color-primary);
+  }
+}

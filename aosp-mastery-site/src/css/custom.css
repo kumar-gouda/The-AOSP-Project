@@ -92,6 +92,22 @@ summary {
   letter-spacing: -0.02em;
 }
 
+/* Keep right-hand NavbarProgress badge and Search bar in flex flow (no overlap on mobile/tablet). */
+@media (max-width: 996px) {
+  .navbar__items--right {
+    flex: 0 0 auto;
+    align-items: center;
+  }
+
+  .navbar__items--right > div[class*='navbarSearchContainer'] {
+    position: static;
+    right: auto;
+    padding-left: 0.35rem;
+    padding-right: 0;
+    flex-shrink: 0;
+  }
+}
+
 /* Custom scrollbars on desktop */
 @media screen and (min-width: 996px) {
   ::-webkit-scrollbar {

@@ -103,7 +103,7 @@ to read modern system modules.
   <strong>3. Linker Namespace Isolation:</strong> Bionic does not just provide <code>malloc</code> and <code>printf</code>; it contains Android's custom dynamic linker (<code>/system/bin/linker64</code>). The Bionic linker partitions system memory into strict <em>linker namespaces</em>, preventing vendor hardware libraries from accidentally or maliciously loading internal Android private frameworks.
 </DidYouKnow>
 
-:::note Honest status of this page
+:::note[Honest status of this page]
 Authored against a 64-bit Linux target with a Cuttlefish device. Output blocks are marked **expected (author-run pending)** where not yet captured on a reference machine. Per this project's rule, output is shown verbatim once captured - never paraphrased.
 :::
 
