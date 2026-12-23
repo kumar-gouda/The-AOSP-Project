@@ -24,7 +24,7 @@
   <!-- Layer 1 -->
   <rect x="30" y="76" width="585" height="50" rx="8" fill="#bae6fd"/>
   <text class="label" x="48" y="99">1. Apps &amp; AAOS HMI</text>
-  <text class="detail" x="48" y="116">Phone: Settings, Launcher · AAOS: CabinSenseActivity (distractionOptimized), SystemUI, RRO themes</text>
+  <text class="detail" x="48" y="116">Phone: Settings, Launcher · AAOS: CabinSenseActivity, SystemUI, RRO themes</text>
   <rect x="630" y="76" width="160" height="50" rx="8" fill="#0369a1"/>
   <text class="badge" x="648" y="106">Kotlin / Java / XML</text>
 

@@ -51,11 +51,11 @@ A **self-built Android operating system booting on your physical Pixel**: you wi
   ]}
 />
 
-:::warning Android 16+ Change Notice: Pixel Device Trees
+:::warning[Android 16+ Change Notice: Pixel Device Trees]
 Starting with **Android 16**, Google stopped publishing Pixel device trees (`device/google/husky/`, driver binaries, and full commit histories) directly into AOSP; `device/google/` in AOSP now focuses on **Cuttlefish** as the hardware-neutral reference target. Treat the `husky` commands below as **historical/pre-Android 16 reference** or community-extracted bring-up study—not an out-of-the-box workflow on `android-latest-release`.
 :::
 
-:::danger Hardware Risk: Read Before Flashing
+:::danger[Hardware Risk: Read Before Flashing]
 Unlocking the bootloader **permanently wipes all data on the device**. Flashing mismatched images or improperly relocking the bootloader on a custom build can leave the device unable to boot (potentially requiring factory recovery—or worse if OEM unlock/rollback state is lost). **Never relock a bootloader after flashing self-built test-key images.** Use **only a secondary/dedicated development device**, or stay on Cuttlefish.
 :::
 

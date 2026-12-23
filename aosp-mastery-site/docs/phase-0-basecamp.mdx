@@ -216,7 +216,7 @@ git version 2.34.1
 (Verify repo launcher version is >= 2.4)`}
 />
 
-:::tip Automated Verification Script & Web Sandbox
+:::tip[Automated Verification Script & Web Sandbox]
 - **Companion Script:** You can run the automated environment gate directly from the companion workspace:
   ```bash
   bash labs/core/c01-env-and-cuttlefish/verify_env.sh
@@ -248,7 +248,7 @@ sudo usermod -aG kvm,cvdnetwork,render $USER
 sudo reboot
 ```
 
-:::warning Reboot Required
+:::warning[Reboot Required]
 Linux user group changes do not take effect in existing terminal sessions. You must reboot your machine. After rebooting, run `groups` and verify that `kvm`, `cvdnetwork`, and `render` appear in the output.
 :::
 

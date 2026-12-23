@@ -97,7 +97,7 @@ Kati, and Ninja.
   <strong>The Revolution:</strong> Google developed <strong>Soong</strong> and the <strong>Blueprint DSL (<code>Android.bp</code>)</strong>. Blueprint has <strong>zero Turing-completeness</strong>: it has no <code>if</code> statements, no loops, and no environment variable access. Because it is purely declarative, Soong parses all 10,000+ modules across AOSP in less than <strong>30 seconds</strong> using parallel Go routines, emitting an immutable Ninja execution graph!
 </DidYouKnow>
 
-:::note Honest status of this page
+:::note[Honest status of this page]
 Authored against a 64-bit Linux target. Output blocks are marked **expected (author-run pending)** where not yet captured on a reference machine. Per this project's rule, output is shown verbatim once captured - never paraphrased.
 :::
 
@@ -247,7 +247,7 @@ m
 #### build completed successfully (01:42:15) ####`}
 />
 
-:::warning Android 17 Read-Only Source Tree
+:::warning[Android 17 Read-Only Source Tree]
 Android 17+ checks out the source tree as **read-only** to ensure build hermeticity and prevent rogue compiler steps from writing temporary files into the source directory.
 If a legacy script or custom tool attempts to write outside `out/`, the build will fail with a permission error.
 To allow writes while developing experimental modules, export:

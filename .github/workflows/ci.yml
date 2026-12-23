@@ -119,6 +119,8 @@ jobs:
               m = leaked_tag_re.search(txt)
               if m:
                   errors.append(f'{f}: leaked raw JSX tag <{m.group(1)}...>')
+              if re.search(r'<p>:::(?:secondary|info|success|danger|note|tip|warning|important|caution)\b', txt):
+                  errors.append(f'{f}: unrendered Docusaurus ::: admonition (use :::type[Title])')
           expected_svgs = sorted(p.name for p in pathlib.Path('static/img').glob('*.svg'))
           if len(expected_svgs) < 7:
               errors.append(f'Expected at least 7 SVGs in static/img, found {len(expected_svgs)}')
