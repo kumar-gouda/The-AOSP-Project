@@ -40,7 +40,7 @@ export default function Home() {
   return (
     <Layout
       title={siteConfig.title}
-      description="A free, verifiable, project-based path from C++17 and systems fundamentals to production-grade AOSP, kernel, and real-device development.">
+      description="A free, verifiable, project-based path from C++20 and systems fundamentals to production-grade AOSP, kernel, and real-device development.">
       <HomepageHeader />
       <main>
         <HomepageFeatures />

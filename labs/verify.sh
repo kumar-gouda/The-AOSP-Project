@@ -432,9 +432,9 @@ for p in root.rglob('*.json'):
     if command -v clang++ >/dev/null 2>&1 || command -v g++ >/dev/null 2>&1; then
       CXX="$(command -v clang++ || command -v g++)"
       OBJ_OUT="$(mktemp --suffix=.o)"
-      if "$CXX" -Wall -Wextra -Werror -std=c++17 -I"$SCRIPT_DIR/core/c04-soong-and-build/include" \
+      if "$CXX" -Wall -Wextra -Werror -std=c++20 -I"$SCRIPT_DIR/core/c04-soong-and-build/include" \
           -c "$SCRIPT_DIR/core/c04-soong-and-build/src/telemetry_math.cpp" -o "$OBJ_OUT" 2>&1; then
-        log_pass "c04-soong-and-build telemetry_math.cpp compiled cleanly (-Wall -Wextra -Werror -std=c++17)"
+        log_pass "c04-soong-and-build telemetry_math.cpp compiled cleanly (-Wall -Wextra -Werror -std=c++20)"
       else
         log_fail "c04-soong-and-build" "telemetry_math.cpp compilation failed"
       fi

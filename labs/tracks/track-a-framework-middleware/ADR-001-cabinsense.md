@@ -16,8 +16,8 @@
 | **CarService Layer** | `track-a-framework-middleware/04-car-service` (`CabinSenseService.java`) | Mandatory for Track A | Lives in `CarService` (`carservice_app`), **not** `system_server`. Connects to `ICabinSense/default`, handles `linkToDeath` + exponential backoff reconnect, and bridges HAL alerts → VHAL with echo-loop guard and rollback on failure. |
 | **Native AIDL HAL** | `track-a-framework-middleware/01-aidl-hal` (`ICabinSense/default`) | Mandatory for Track A | `@VintfStability` AIDL service using `libbinder_ndk`. Owns death-recipient cookie lifetime strictly in `onUnlinked`, retains `std::shared_ptr` across `unlinkToDeath`, serializes callback dispatch (`m_dispatch_mutex -> m_mutex`), exposes `dump()`. |
 | **SELinux Split** | `core/c06-selinux-essentials/{public,private,vendor_hal}` | Mandatory | Treble-compliant split: `public/hal_cabinsense.te` (`hal_attribute`, `hal_cabinsense_service`), `public/service.te` (`cabinsense_service`, `service_manager_type` — **not** `system_server_service`), `private/carservice_app.te` (`hal_client_domain`, `add_service`), `private/service_contexts` (`cabinsense`), `vendor_hal/hal_cabinsense_default.te` + `vendor_hal/service_contexts`. |
-| **Host C++17 Core** | `core/c02-cpp17-core`, `track-a-framework-middleware/host-core` | Mandatory | Portable `RingBuffer` (atomic `push_overwrite()`) and `CabinSenseEngine`, tested under ASan/UBSan and TSan on the host. |
-| **JNI Bridge** | `track-a-framework-middleware/02-jni-bridge` (`libcabinsense_jni`) | **Standalone Lab** | Wraps the host C++17 engine via `cc_library_headers` (no forbidden `..` Soong paths). Not required in the live `ICabinSense → CarService → VHAL → HMI` path. |
+| **Host C++20 Core** | `core/c02-cpp17-core`, `track-a-framework-middleware/host-core` | Mandatory | Portable `RingBuffer` (atomic `push_overwrite()`) and `CabinSenseEngine`, tested under ASan/UBSan and TSan on the host. |
+| **JNI Bridge** | `track-a-framework-middleware/02-jni-bridge` (`libcabinsense_jni`) | **Standalone Lab** | Wraps the host C++20 engine via `cc_library_headers` (no forbidden `..` Soong paths). Not required in the live `ICabinSense → CarService → VHAL → HMI` path. |
 | **Kernel Module / Driver** | `track-c-bsp-kernel/` | **Optional (Track C)** | Out-of-tree `.ko` examples (`hello_kmod.c`, `gpio_sensor_driver.c` with `LINUX_VERSION_CODE >= KERNEL_VERSION(6, 11, 0)` guard). |
 
 ### Why Both JNI (`02-jni-bridge`) and AIDL (`01-aidl-hal`) Exist
@@ -47,7 +47,7 @@ Every lab, doc snippet, and claim in this repository must use honest status labe
 | :--- | :--- |
 | `DOCUMENTED` | Written and reviewed against primary docs (`source.android.com`, upstream kernel/AOSP sources); not compiled or executed here. |
 | `STATIC-CHECKED` | Syntax/schema/contract verified without compiling for Android (e.g., `bash -n`, `shellcheck`, XML/JSON parse, Soong `..` path check, YAML validator). |
-| `HOST-TESTED` | Compiled and executed on the Linux host (e.g., host C++17 `GTest` with ASan/UBSan/TSan, `gki_abi_checker.py --self-test`, `node --test`). |
+| `HOST-TESTED` | Compiled and executed on the Linux host (e.g., host C++20 `GTest` with ASan/UBSan/TSan, `gki_abi_checker.py --self-test`, `node --test`). |
 | `DEVICE-TESTED` | Built in an AOSP tree (`soong`/`m`) and verified on Cuttlefish or physical hardware (kernel `.ko` build, `vts`, `atest`, SELinux Enforcing checks). |
 | `INTEGRATION-TESTED` | End-to-end `ICabinSense → CarService → VHAL → HMI` slice verified live on AAOS (`aosp_cf_x86_64_auto`), including HAL restart/reconnect. |
 | `INDEPENDENTLY-REPRODUCED` | Verified by someone other than the original author on a clean checkout/target using verbatim captured logs. |

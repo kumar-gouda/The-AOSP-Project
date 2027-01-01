@@ -1,9 +1,9 @@
 /**
  * @file cabinsense_jni.cpp
- * @brief JNI wrapper around native C++17 CabinSenseEngine (libcabinsense_core).
+ * @brief JNI wrapper around native C++20 CabinSenseEngine (libcabinsense_core).
  *
  * Architecture note (classic AAOS interview point):
- *   JNI is used here ONLY to expose a native C++17 computation/ring-buffer
+ *   JNI is used here ONLY to expose a native C++20 computation/ring-buffer
  *   library to Java. It is NOT placed between Java system_server and a
  *   @VintfStability AIDL HAL — Java calls AIDL HALs directly via generated stubs.
  *

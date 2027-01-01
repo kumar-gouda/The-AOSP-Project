@@ -8,7 +8,7 @@ export default function RoadmapPage() {
   return (
     <Layout
       title="Visual Learning Roadmap"
-      description="Interactive curriculum map showing the full learning path from C++17 systems fundamentals to kernel mastery and real hardware bring-up.">
+      description="Interactive curriculum map showing the full learning path from C++20 systems fundamentals to kernel mastery and real hardware bring-up.">
       <main className="container margin-vert--lg">
         <Heading as="h1">Curriculum Roadmap</Heading>
         <p>

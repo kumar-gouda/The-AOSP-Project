@@ -55,7 +55,7 @@ void trigger_uaf() {
 
 int main(int argc, char** argv) {
     std::cout << "=== Core c07: Deterministic Use-After-Free Target ===\n";
-    std::cout << "Compile: g++ -std=c++17 -pthread -O1 -g -fsanitize=address,undefined "
+    std::cout << "Compile: g++ -std=c++20 -pthread -O1 -g -fsanitize=address,undefined "
                  "-fno-omit-frame-pointer src/uaf_target.cpp -o uaf_target\n";
     if (argc > 1 && std::string(argv[1]) == "--trigger") {
         trigger_uaf();

@@ -28,7 +28,7 @@ const sidebars = {
       items: [
         {
           type: 'category',
-          label: 'Core 1 — C++17 & Systems',
+          label: 'Core 1 — C++20 & Systems',
           collapsed: true,
           link: {type: 'doc', id: 'phase-minus-1-foundation'},
           items: [

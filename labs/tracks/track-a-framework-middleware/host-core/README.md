@@ -1,6 +1,6 @@
 # Track A Host-First Milestone (`host-core/`)
 
-Validates `CabinSense` C++17 architecture and VHAL property logic with GoogleTest under **ASan/UBSan** and **TSan** *before* paying full AOSP/Cuttlefish build times.
+Validates `CabinSense` C++20 architecture and VHAL property logic with GoogleTest under **ASan/UBSan** and **TSan** *before* paying full AOSP/Cuttlefish build times.
 
 ## What Is Verified Here
 - **`vhal_property_ids.hpp`:** Official AAOS bit layout (`VENDOR=0x20000000 | GLOBAL=0x01000000 | INT32=0x00400000 | 0x0101` = `0x21400101`) with `static_assert` proofs.

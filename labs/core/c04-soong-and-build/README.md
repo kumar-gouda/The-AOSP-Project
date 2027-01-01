@@ -8,5 +8,5 @@ Demonstrates four real-world Soong (`Android.bp`) patterns used across AOSP:
 4. **`vendor_available: true` + `vendor: true` consumer (`instrumentation_sample_vendor`)**: Builds matching system and vendor variants alongside `instrumentation_sample`.
 
 ## Verification Status
-- `telemetry_math.cpp` / `telemetry_math.hpp`: `HOST-TESTED` (`clang++ -std=c++17 -Wall -Wextra -Werror -c`).
+- `telemetry_math.cpp` / `telemetry_math.hpp`: `HOST-TESTED` (`clang++ -std=c++20 -Wall -Wextra -Werror -c`).
 - Full `Android.bp` (`libtelemetry_math`, `instrumentation_sample`, `instrumentation_sample_vendor`): `DOCUMENTED` / `STATIC-CHECKED` — requires an AOSP checkout (`m libtelemetry_math instrumentation_sample instrumentation_sample_vendor`) for `DEVICE-TESTED`.
