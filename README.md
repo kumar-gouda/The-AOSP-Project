@@ -7,7 +7,7 @@
 [![Node.js Version](https://img.shields.io/badge/Node.js-%3E%3D20.0.0-green?style=flat-square&logo=node.js)](https://nodejs.org)
 [![License](https://img.shields.io/badge/License-Apache%202.0-lightgrey?style=flat-square)](LICENSE)
 
-> **A project-based curriculum, interactive learning platform, and hands-on companion workspace: from C++17 and systems fundamentals to production-grade AOSP, Linux kernel, and real-device bring-up.**
+> **A project-based curriculum, interactive learning platform, and hands-on companion workspace: from C++20 and systems fundamentals to production-grade AOSP, Linux kernel, and real-device bring-up.**
 
 🌐 **Live Platform:** [https://kumar-gouda.github.io/The-AOSP-Project/](https://kumar-gouda.github.io/The-AOSP-Project/)  
 💻 **Companion Workspace:** [`labs/`](./labs/)
@@ -34,7 +34,7 @@ Instead of forcing every engineer through one linear 18-phase manual, the platfo
   | Track A Framework: CabinSenseService inside CarService (carservice_app) |
   |   - Connects to ICabinSense/default with linkToDeath + backoff retry    |
   |   - Forwards HAL alerts -> VHAL (echo-loop guard + rollback on failure) |
-  |   - Standalone JNI lab (libcabinsense_jni) wraps host C++17 engine      |
+  |   - Standalone JNI lab (libcabinsense_jni) wraps host C++20 engine      |
   +------------------------------------+------------------------------------+
                                        | @VintfStability AIDL (libbinder_ndk)
   +------------------------------------v------------------------------------+
@@ -57,7 +57,7 @@ Instead of forcing every engineer through one linear 18-phase manual, the platfo
 
 | Phase | Title | Tier | Est. Time | Focus & Deliverable |
 | :---: | :--- | :---: | :---: | :--- |
-| **−1** | **[Foundation](aosp-mastery-site/docs/phase-minus-1-foundation.mdx)** | Builder | ~6 hrs | C++17 memory models, RAII, `std::move`, `sp<>`/`wp<>`, `container_of`, `ERR_PTR`, ELF anatomy |
+| **−1** | **[Foundation](aosp-mastery-site/docs/phase-minus-1-foundation.mdx)** | Builder | ~6 hrs | C++20 memory models, RAII, `std::move`, `sp<>`/`wp<>`, `container_of`, `ERR_PTR`, ELF anatomy |
 | **0** | **[Basecamp](aosp-mastery-site/docs/phase-0-basecamp.mdx)** | Recruit | ~3 hrs | Hardware self-checks (400GB disk, 64GB RAM), `repo`, Cuttlefish KVM setup, tree navigation |
 | **1** | **[Systems Foundations](aosp-mastery-site/docs/phase-1-systems.mdx)** | Builder | ~5 hrs | Virtual memory, page tables, `fork()` Copy-On-Write, `mmap`, ARM64 cross-compile, `strace` |
 | **2** | **[Build System](aosp-mastery-site/docs/phase-2-build-system.mdx)** | Builder | ~8 hrs | Soong (`Android.bp`), Kati (`Android.mk`), Ninja graphs, `lunch` targets, `userdebug` vs `user` |
@@ -86,9 +86,9 @@ Alongside the interactive curriculum site, this repository includes the Hub-and-
 ```text
 labs/
 ├── core/                                    <-- Mandatory Core (c00–c07)
-│   ├── c00-cpp-onramp/                      <-- Beginner C++17 on-ramp (RAII, smart ptrs, mutex, Result)
+│   ├── c00-cpp-onramp/                      <-- Beginner C++20 on-ramp (RAII, smart ptrs, mutex, Result)
 │   ├── c01-env-and-cuttlefish/              <-- Environment verification gate
-│   ├── c02-cpp17-core/                      <-- C++17 RingBuffer (RAII, Move Semantics, GTest)
+│   ├── c02-cpp17-core/                      <-- C++20 RingBuffer (RAII, Move Semantics, GTest)
 │   ├── c03-ipc-and-binder/                  <-- POSIX Shared Memory Producer & Consumer
 │   ├── c04-soong-and-build/                 <-- Soong cc_defaults, shared lib, visibility, vendor variant, sanitizers
 │   ├── c05-init-native-daemon/              <-- Android init .rc + native C++ Binder daemon

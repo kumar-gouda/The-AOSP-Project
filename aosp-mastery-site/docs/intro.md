@@ -7,7 +7,7 @@ slug: /intro
 
 # AOSP Mastery
 
-A free, gamified, project-based path from **C++17 and systems fundamentals** to
+A free, gamified, project-based path from **C++20 and systems fundamentals** to
 **production-grade AOSP, kernel, and real-device development**.
 
 This site is the course. It is a **Docusaurus static site**: it runs locally on
@@ -60,4 +60,4 @@ New to AOSP or systems programming? Start with the **15-minute visual orientatio
 2. **[Stage 0.2 — Follow One Event](./start-here/follow-one-event)**: Trace one 46°C cabin spike from sensor to red HMI banner.
 3. **[Stage 0.3 — App → Systems Mindset](./start-here/app-to-systems-mindset)**: Pick your track and map Java/Kotlin habits to C++/Binder.
 
-Then jump into **[Core 00 C++17 On-Ramp (`labs/core/c00-cpp-onramp/`)](https://github.com/kumar-gouda/The-AOSP-Project/tree/master/labs/core/c00-cpp-onramp)** and **[Phase -1 — Foundation](./phase-minus-1-foundation)**, followed by **[Phase 0 — Basecamp](./phase-0-basecamp)**.
+Then jump into **[Core 00 C++20 On-Ramp (`labs/core/c00-cpp-onramp/`)](https://github.com/kumar-gouda/The-AOSP-Project/tree/master/labs/core/c00-cpp-onramp)** and **[Phase -1 — Foundation](./phase-minus-1-foundation)**, followed by **[Phase 0 — Basecamp](./phase-0-basecamp)**.

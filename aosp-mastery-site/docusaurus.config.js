@@ -26,7 +26,7 @@ const onBrokenLinks = process.env.STRICT_LINKS === '1' ? 'throw' : 'warn';
 /** @type {import('@docusaurus/types').Config} */
 const config = {
   title: 'AOSP Mastery',
-  tagline: 'From C++17 and systems fundamentals to production-grade AOSP, kernel, and real-device development.',
+  tagline: 'From C++20 and systems fundamentals to production-grade AOSP, kernel, and real-device development.',
   favicon: 'img/favicon.ico',
 
   // Future flags, see https://docusaurus.io/docs/api/docusaurus-config#future

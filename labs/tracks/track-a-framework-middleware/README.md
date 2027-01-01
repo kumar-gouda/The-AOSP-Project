@@ -15,9 +15,9 @@ End-to-end automotive vertical slice built on top of [`../../core/`](../../core/
 [ 01-aidl-hal ]              -> @VintfStability NDK AIDL HAL (oneway callback, linkToDeath, ordered dispatch, dump)
 [ 03-aaos-vhal ]             -> DefaultVehicleHal + FakeVehicleHardware (0x21400101)
           │
-[ 02-jni-bridge ]            -> Standalone libcabinsense_jni example wrapping native C++17 CabinSenseEngine (NOT HAL IPC)
+[ 02-jni-bridge ]            -> Standalone libcabinsense_jni example wrapping native C++20 CabinSenseEngine (NOT HAL IPC)
           │
-[ host-core ]                -> Host-first C++17 GTest harness reusing Core c02 primitives (exported via cc_library_headers)
+[ host-core ]                -> Host-first C++20 GTest harness reusing Core c02 primitives (exported via cc_library_headers)
           │
 [ SELinux (from Core c06) ]  -> public/hal_cabinsense.te + private/carservice_app.te + vendor_hal/
                                 (NO vendor_service_contexts; NO vndservice_contexts)
@@ -29,7 +29,7 @@ End-to-end automotive vertical slice built on top of [`../../core/`](../../core/
 | :--- | :--- | :--- |
 | `host-core/` | Implemented (Step 5) | Host-first `CabinSenseEngine` + `MockVehiclePropertyStore` + GTest (ASan/UBSan & TSan) |
 | `01-aidl-hal/` | Implemented (Step 6) | `@VintfStability` NDK AIDL HAL, `.rc`, VINTF XML, `AIBinder_DeathRecipient` + `setOnUnlinked`, ordered dispatch, `dump(fd)` |
-| `02-jni-bridge/` | Implemented (Step 6) | Standalone JNI example wrapping native C++17 `CabinSenseEngine` (`AttachCurrentThread`, `NewGlobalRef`, deadlock-free join) |
+| `02-jni-bridge/` | Implemented (Step 6) | Standalone JNI example wrapping native C++20 `CabinSenseEngine` (`AttachCurrentThread`, `NewGlobalRef`, deadlock-free join) |
 | `03-aaos-vhal/` | Implemented (Step 6) | `CabinSenseProperties.json` (`0x21400101` / `557842689`) + `FakeVehicleHardware` verification guide |
 | `04-car-service/` | Implemented (Step 6) | `CabinSenseService.java` (`CarService` layer, direct Java AIDL stub, HAL→VHAL propagation, `linkToDeath` reconnect) |
 

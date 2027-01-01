@@ -11,9 +11,9 @@ Every learner completes **`core/`** first (C++ Gates 1–3 built in), then branc
 ```text
 labs/
 ├── core/                                    # Mandatory for ALL tracks (c00–c07)
-│   ├── c00-cpp-onramp/                      # Beginner C++17 on-ramp (RAII, smart ptrs, mutex, Result)
+│   ├── c00-cpp-onramp/                      # Beginner C++20 on-ramp (RAII, smart ptrs, mutex, Result)
 │   ├── c01-env-and-cuttlefish/              # Environment verification gate
-│   ├── c02-cpp17-core/                      # C++17 RingBuffer, ListenerRegistry, GTest + sanitizers
+│   ├── c02-cpp17-core/                      # C++20 RingBuffer, ListenerRegistry, GTest + sanitizers
 │   ├── c03-ipc-and-binder/                  # POSIX shared memory & semaphore IPC
 │   ├── c04-soong-and-build/                 # Soong Android.bp + ASan/UBSan flags
 │   ├── c05-init-native-daemon/              # Android init .rc + native C++ Binder daemon

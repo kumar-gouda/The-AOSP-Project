@@ -252,14 +252,14 @@ const STACK_LAYERS = [
   {
     id: 'hal',
     label: 'AIDL HAL & Binder IPC',
-    lang: 'C++17 / AIDL / libbinder_ndk',
+    lang: 'C++20 / AIDL / libbinder_ndk',
     processes: 'servicemanager, ICabinSense/default, VHAL',
     to: '/docs/phase-6-hal-binder',
   },
   {
     id: 'native',
     label: 'Native Daemons & Runtime',
-    lang: 'C++17 / C / Rust (Bionic)',
+    lang: 'C++20 / C / Rust (Bionic)',
     processes: 'init, zygote, surfaceflinger, logd',
     to: '/docs/phase-5-native-runtime',
   },

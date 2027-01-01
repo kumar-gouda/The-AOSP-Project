@@ -40,7 +40,7 @@
   <text class="label" x="48" y="223">3. Binder IPC &amp; AIDL HALs</text>
   <text class="detail" x="48" y="240">servicemanager (/dev/binder) · @VintfStability ICabinSense/default &amp; IVehicle/default (VHAL)</text>
   <rect x="630" y="200" width="160" height="50" rx="8" fill="#b45309"/>
-  <text class="badge" x="648" y="230">C++17 / libbinder_ndk</text>
+  <text class="badge" x="648" y="230">C++20 / libbinder_ndk</text>
 
   <!-- Treble boundary -->
   <line class="sep" x1="30" y1="258" x2="790" y2="258"/>
@@ -51,7 +51,7 @@
   <text class="label" x="48" y="291">4. Native Daemons &amp; Runtime</text>
   <text class="detail" x="48" y="308">init (PID 1), zygote, logd, SurfaceFlinger, Bionic libc, ART (dex2oat)</text>
   <rect x="630" y="268" width="160" height="50" rx="8" fill="#6d28d9"/>
-  <text class="badge" x="648" y="298">C++17 / C / Rust</text>
+  <text class="badge" x="648" y="298">C++20 / C / Rust</text>
 
   <!-- Layer 5 -->
   <rect x="30" y="330" width="585" height="50" rx="8" fill="#fecaca"/>

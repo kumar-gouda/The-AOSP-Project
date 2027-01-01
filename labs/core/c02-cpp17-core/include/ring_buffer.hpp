@@ -11,7 +11,7 @@
 namespace aosp::mastery {
 
 /**
- * @brief Thread-safe fixed-capacity circular ring buffer (C++17, no exceptions required).
+ * @brief Thread-safe fixed-capacity circular ring buffer (C++20, no exceptions required).
  *
  * Uses std::vector<std::optional<T>> so non-default-constructible and move-only
  * types work cleanly and popped elements are destroyed immediately.

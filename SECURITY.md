@@ -4,7 +4,7 @@
 
 This repository contains:
 - A static documentation site (`aosp-mastery-site/`) built with Docusaurus (no server backend, no authentication, no remote telemetry; learner progress is stored locally in `localStorage`).
-- Educational lab code (`labs/`) illustrating C++17, Binder/AIDL HAL, SELinux policy, AAOS CarService/HMI, and Linux kernel module concepts.
+- Educational lab code (`labs/`) illustrating C++20, Binder/AIDL HAL, SELinux policy, AAOS CarService/HMI, and Linux kernel module concepts.
 
 Lab code is **educational reference material** and is not certified for production automotive safety or security deployment without full AOSP build, SELinux `neverallow`, CTS/VTS, fuzzing, and hardware review.
 

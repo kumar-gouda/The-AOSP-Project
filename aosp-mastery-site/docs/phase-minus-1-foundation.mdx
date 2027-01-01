@@ -39,9 +39,9 @@ The OS is written in a language you have not met yet.
 </Hook>
 
 <Outcome>
-A tested, memory-safe C++17 library, plus a hand-written C program that prints
+A tested, memory-safe C++20 library, plus a hand-written C program that prints
 its own ABI details with `objdump`. These are the two language competencies the
-rest of AOSP assumes: modern C++17 for userspace, and a distinct systems-C for the
+rest of AOSP assumes: modern C++20 for userspace, and a distinct systems-C for the
 kernel.
 </Outcome>
 
@@ -57,8 +57,8 @@ kernel.
 :::info[Hands-On Companion Code & Visual Micro-Lessons]
 New to C++ memory, pointers, or RAII? Start with the bite-sized visual lessons before diving into this full reference unit:
 - **[1.1 Stack, Heap & RAII](./core/02-cpp17/memory-raii)** · **[1.2 Smart Pointers](./core/02-cpp17/smart-pointers)** · **[1.3 Mutex & RingBuffer](./core/02-cpp17/threads-mutexes)**
-- **C++17 On-Ramp Exercises (Core 00):** [`labs/core/c00-cpp-onramp/`](https://github.com/kumar-gouda/The-AOSP-Project/tree/master/labs/core/c00-cpp-onramp)
-- **C++17 RingBuffer Library (Core):** [`labs/core/c02-cpp17-core/`](https://github.com/kumar-gouda/The-AOSP-Project/tree/master/labs/core/c02-cpp17-core)
+- **C++20 On-Ramp Exercises (Core 00):** [`labs/core/c00-cpp-onramp/`](https://github.com/kumar-gouda/The-AOSP-Project/tree/master/labs/core/c00-cpp-onramp)
+- **C++20 RingBuffer Library (Core):** [`labs/core/c02-cpp17-core/`](https://github.com/kumar-gouda/The-AOSP-Project/tree/master/labs/core/c02-cpp17-core)
 - **Optional Track C (BSP/Kernel only) — Systems-C ABI Prober:** [`labs/tracks/track-c-bsp-kernel/01-abi-probe/`](https://github.com/kumar-gouda/The-AOSP-Project/tree/master/labs/tracks/track-c-bsp-kernel/01-abi-probe)
 :::
 
@@ -121,15 +121,21 @@ verbatim once captured - never paraphrased.
 
 ## Why this phase exists
 
-AOSP userspace is written in C++17 and C++20. The Linux kernel is written in C in a distinct <VocabularyHelper word="dialect" simple="A specific style or variation of a programming language with its own conventions" analogy="Like British English vs American English: the core words are the same, but slang, spelling, and phrasing differ." />: it has no C++ standard library (no `std::vector` or `std::string`), requires manual memory management, and uses specific kernel <VocabularyHelper word="idioms" simple="Common patterns or habits used by expert programmers to solve problems cleanly" analogy="Like saying 'break a leg' for good luck in theater; it is a standard community expression." />.
+AOSP userspace uses modern C++ (Soong defaults to `gnu++20` in `build/soong/cc/config/global.go`). The Linux kernel is written in C in a distinct <VocabularyHelper word="dialect" simple="A specific style or variation of a programming language with its own conventions" analogy="Like British English vs American English: the core words are the same, but slang, spelling, and phrasing differ." />: it has no C++ standard library (no `std::vector` or `std::string`), requires manual memory management, and uses specific kernel <VocabularyHelper word="idioms" simple="Common patterns or habits used by expert programmers to solve problems cleanly" analogy="Like saying 'break a leg' for good luck in theater; it is a standard community expression." />.
 
 If you jump straight into AOSP source code without mastering these two styles, you will constantly fight language quirks instead of understanding Android architecture. Learning them here on a lightweight host setup ensures that when you see `android::sp<IFoo>`, `std::string_view`, or `container_of` in later phases, they feel natural and easy to read.
 
 ---
 
-## Track A - C++17 for AOSP Userspace (~3-4 weeks)
+## Track A - C++20 for AOSP Userspace (~3-4 weeks)
 
-The goal is to build and test a production-grade, memory-safe C++17 library. AOSP avoids manual `malloc`/`free` and raw `new`/`delete` in modern codebases.
+The goal is to build and test a production-grade, memory-safe C++20 library. AOSP avoids manual `malloc`/`free` and raw `new`/`delete` in modern codebases.
+
+:::tip[C++20 in AOSP: Compiler Defaults & Safe Feature Subset]
+- **Platform vs. NDK defaults:** AOSP Soong defaults to `gnu++20`, so `Android.bp` C++ modules without an explicit `cpp_std` build as C++20. For standalone **NDK** CMake or `ndk-build` projects, always pass `CMAKE_CXX_STANDARD 20` or `-std=c++20` explicitly (Clang 16+ defaults to `gnu++17`; GCC 16.1+ defaults to `gnu++20`).
+- **AOSP-safe C++20 features:** Prefer `std::span` (non-owning contiguous buffer views, `libc++` since LLVM 7), `starts_with()`/`ends_with()` (LLVM 6), designated initializers (`.field = val`), and `constexpr` improvements.
+- **Avoid in `-fno-exceptions` / older-NDK code:** `std::format` throws `std::format_error` on format failures, and `std::atomic_ref` requires LLVM 19+. Stick to explicit error return values (`Result<T, E>` / `ndk::ScopedAStatus`) in HALs and native daemons.
+:::
 
 ### A1. Stack vs. Heap and RAII Memory Ownership
 
@@ -250,7 +256,7 @@ class Buffer {
 <DeepDive title="Why std::move Does Not Actually Move Anything">
 Many beginners assume `std::move()` executes a memory transfer or calls `memcpy`. It does not!
 
-In C++17:
+In C++20:
 - `std::move(x)` is simply a **compile-time type cast**: `static_cast<std::remove_reference_t<decltype(x)>&&>(x)`.
 - It converts an **lvalue** (an object with a name and persistent storage) into an **rvalue reference** (a temporary token signaling "this object is about to be discarded").
 - The *actual move* is executed by the **Move Constructor** (`Buffer(Buffer&& other)`), which inspects the rvalue token, copies the raw pointer address `data_ = other.data_`, and resets `other.data_ = nullptr`.
@@ -404,7 +410,7 @@ Build and execute the test suite:
 
 <TestRunner
   title="Compile and run Google Test suite"
-  cmd={`g++ -std=c++17 -Wall -Wextra -Werror owner_test.cpp -lgtest -lpthread -o owner_test
+  cmd={`g++ -std=c++20 -Wall -Wextra -Werror owner_test.cpp -lgtest -lpthread -o owner_test
 ./owner_test`}
   expect={`[==========] Running 2 tests from 1 test suite.
 [----------] Global test environment set-up.
@@ -863,7 +869,7 @@ int main() {
 
 ## Reward
 
-<Reward xp={500} badge="Bilingual - C++17 and systems-C" />
+<Reward xp={500} badge="Bilingual - C++20 and systems-C" />
 
 <Troubleshooting
   items={[
@@ -874,8 +880,8 @@ int main() {
     },
     {
       symptom: 'error: use of undeclared identifier std::string_view',
-      cause: 'Compiler defaulting to C++11 or C++14 instead of C++17.',
-      fix: 'Pass -std=c++17 explicitly to g++ or clang++ during compilation.',
+      cause: 'Compiler defaulting to C++11 or C++14 (std::string_view requires C++17 or newer; project builds use C++20).',
+      fix: 'Pass -std=c++20 explicitly to g++ or clang++ during compilation.',
     },
     {
       symptom: 'readelf: Error: Not an ELF file',

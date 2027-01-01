@@ -14,7 +14,7 @@ Check all that apply (see `labs/tracks/track-a-framework-middleware/ADR-001-cabi
 
 - [ ] `DOCUMENTED` (checked against primary upstream docs)
 - [ ] `STATIC-CHECKED` (`verify.sh`, `shellcheck`, XML/JSON/Soong/SELinux checks, YAML validator)
-- [ ] `HOST-TESTED` (host C++17 tests, `gki_abi_checker.py --self-test`, `node --test`, `STRICT_LINKS=1 npm run build`)
+- [ ] `HOST-TESTED` (host C++20 tests, `gki_abi_checker.py --self-test`, `node --test`, `STRICT_LINKS=1 npm run build`)
 - [ ] `DEVICE-TESTED` (AOSP `m` / Cuttlefish / kernel module headers)
 - [ ] `INTEGRATION-TESTED` (end-to-end AAOS CabinSense slice)
 

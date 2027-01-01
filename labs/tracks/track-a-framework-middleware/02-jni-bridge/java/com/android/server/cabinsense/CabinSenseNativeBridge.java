@@ -1,7 +1,7 @@
 package com.android.server.cabinsense;
 
 /**
- * Java counterpart to libcabinsense_jni (wraps native C++17 CabinSenseEngine).
+ * Java counterpart to libcabinsense_jni (wraps native C++20 CabinSenseEngine).
  *
  * Architectural rule: Do NOT use JNI to talk to a @VintfStability AIDL HAL.
  * Use JNI only when reusing native C/C++ libraries (e.g., DSP, ring buffers,

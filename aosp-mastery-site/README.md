@@ -27,7 +27,7 @@ This is the same output GitHub Pages serves.
 
     docs/
       intro.md                     # "Start Here" page
-      phase-minus-1-foundation.mdx # Phase -1 (C++17 + systems-C)
+      phase-minus-1-foundation.mdx # Phase -1 (C++20 + systems-C)
       phase-0-basecamp.mdx         # Phase 0 - the verified environment gate
       phase-1-systems.mdx          # Phase 1 - systems foundations (fork/exec, IPC, cross-compile)
       phase-2-build-system.mdx     # Phase 2 - Soong/Kati/Ninja, lunch, m, Cuttlefish boot

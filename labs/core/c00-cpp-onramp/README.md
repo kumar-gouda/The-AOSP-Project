@@ -1,10 +1,10 @@
-# Core c00 — C++17 Warm-Up On-Ramp
+# Core c00 — C++20 Warm-Up On-Ramp
 
-Before opening [`../c02-cpp17-core/`](../c02-cpp17-core/) (`ring_buffer.hpp` and `listener_registry.hpp`), complete these **5 tiny, self-contained C++17 exercises**. They compile in under 2 seconds with zero external downloads (`-Wall -Wextra -Werror -Wpedantic`).
+Before opening [`../c02-cpp17-core/`](../c02-cpp17-core/) (`ring_buffer.hpp` and `listener_registry.hpp`), complete these **5 tiny, self-contained C++20 exercises**. They compile in under 2 seconds with zero external downloads (`-Wall -Wextra -Werror -Wpedantic`).
 
-## Java / Kotlin → Modern C++17 Mental Model
+## Java / Kotlin → Modern C++20 Mental Model
 
-| Exercise | Java / Kotlin Habit | Modern C++17 / AOSP Pattern |
+| Exercise | Java / Kotlin Habit | Modern C++20 / AOSP Pattern |
 | :--- | :--- | :--- |
 | `01_stack_heap_raii.cpp` | `try (var r = ...)` + GC | Stack objects + deterministic destructors (**RAII**) |
 | `02_pointers_refs_const.cpp` | Object references & nullable refs | `const T&` for read-only input, `T* out` for optional output (`nullptr` checked) |

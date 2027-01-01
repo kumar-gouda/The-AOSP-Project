@@ -14,8 +14,8 @@ tracks: [core, framework, hmi, bsp, multimedia, integration, elective]
 phases:
   - id: p-1.foundation
     docId: phase-minus-1-foundation
-    title: Foundation (C++17 + systems-C)
-    subtitle: C++17 for userspace & Systems-C for kernel
+    title: Foundation (C++20 + systems-C)
+    subtitle: C++20 for userspace & Systems-C for kernel
     track: core
     hours: 6
     xp: 500
@@ -23,11 +23,11 @@ phases:
     spinePhase: "-1"
     competencies:
       - id: p-1.cpp17
-        title: C++17 for AOSP userspace
+        title: C++20 for AOSP userspace
         proves: [RAII, smart-pointers, move-semantics, const-correctness, optional-variant-string_view, sp-wp, error-as-return-value]
         artifact: "labs/core/c02-cpp17-core"
         testing: GTest/GMock fundamentals (ASan/UBSan + TSan)
-        masteredWhen: a tested, memory-safe C++17 library builds and its GTest suite passes
+        masteredWhen: a tested, memory-safe C++20 library builds and its GTest suite passes
         tier: Builder
       - id: p-1.systemsc
         title: Systems-C for kernel work

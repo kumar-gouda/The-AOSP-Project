@@ -170,7 +170,7 @@ jobs:
           "$TMP/shm_consumer"
           gcc -Wall -Wextra -Werror -std=gnu11 labs/tracks/track-c-bsp-kernel/01-abi-probe/abi_probe.c -o "$TMP/abi_probe"
           "$TMP/abi_probe" > /dev/null
-          g++ -Wall -Wextra -Werror -std=c++17 -O2 -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=2 -fstack-protector-strong \
+          g++ -Wall -Wextra -Werror -std=c++20 -O2 -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=2 -fstack-protector-strong \
             labs/tracks/track-e-build-hardening/01-hardening/src/sandbox_test.cpp -o "$TMP/sandbox_test"
           "$TMP/sandbox_test"
 
